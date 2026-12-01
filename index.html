@@ -3,22 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>修身以立德，克己以致远 — The Last Boring Slide</title>
+<title>修身以立德，克己以致远 — 水墨书法交互长卷</title>
 <style>
   :root {
-    --paper: #F4EFE6;
-    --ink: #161513;
-    --ink-soft: #4A463F;
-    --ink-mute: #817B70;
-    --dark: #0B0B0A;
-    --dark-text: #F2ECE1;
-    --dark-mute: #8E877C;
-    --vermilion: #C8442B;
-    --jade: #2A6858;
-    --bronze: #C4934E;
-    --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
-    --font-sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
-    --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+    --paper: #F4EFE4;
+    --paper-warm: #EBE3D2;
+    --ink: #171614;
+    --ink-soft: #3B3730;
+    --ink-mute: #756E62;
+    --dark: #0A0A09;
+    --dark-text: #F2ECE0;
+    --dark-mute: #9A9285;
+    --vermilion: #B83522;
+    --vermilion-bright: #D64933;
+    --jade: #285E50;
+    --bronze: #B98744;
+    /* Native Windows/macOS Chinese Calligraphy Stack (Zero-Latency Offline) */
+    --font-calli: "STXingkai", "华文行楷", "STKaiti", "华文楷体", "KaiTi", "楷体", serif;
+    --font-seal: "STLiti", "华文隶书", "LiSu", "隶书", "STXinwei", "华文新魏", serif;
+    --font-kaiti: "STKaiti", "华文楷体", "KaiTi", "楷体", "STZhongsong", "华文中宋", serif;
+    --font-body: "STZhongsong", "华文中宋", "STKaiti", "华文楷体", "STFangsong", "华文仿宋", serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     --ease: cubic-bezier(0.19, 1, 0.22, 1);
   }
 
@@ -26,130 +31,171 @@
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     background: var(--paper); color: var(--ink);
-    font-family: var(--font-sans);
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
   body.dark-world { background: var(--dark); color: var(--dark-text); }
 
-  /* Full-bleed master GPU canvas behind everything */
+  /* Full-bleed master ink-wash GPU canvas */
   #worldCanvas {
     position: fixed; inset: 0; width: 100%; height: 100%;
     z-index: 1; display: block;
   }
 
-  /* Tactile Xuan-paper film grain */
-  .grain {
-    position: fixed; inset: 0; pointer-events: none; z-index: 900;
-    opacity: 0.042;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Xuan-paper fiber grain + aged scroll ink vignette */
+  .paper-grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 880;
+    opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: multiply;
   }
-  body.dark-world .grain { opacity: 0.06; mix-blend-mode: screen; }
+  .scroll-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 870;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(28, 24, 18, 0.14) 100%);
+    transition: opacity 0.6s ease;
+  }
+  body.dark-world .paper-grain { opacity: 0.065; mix-blend-mode: screen; }
+  body.dark-world .scroll-vignette {
+    background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.55) 100%);
+  }
 
-  /* Tear & eclipse FX layers */
+  /* FX overlay canvas for paper-tear, ink-wash transitions & brush trail */
   #fxCanvas {
     position: fixed; inset: 0; width: 100%; height: 100%;
-    z-index: 1200; pointer-events: none; display: none;
+    z-index: 1200; pointer-events: none;
   }
 
   /* =========================================================
-     ULTRA-MINIMAL FLOATING CINEMA HUD (NO BARS, NO CHROME)
+     MINIMAL CALLIGRAPHIC HUD + ANIMATED CINNABAR SEAL STAMP
      ========================================================= */
   #cinemaHud {
     position: fixed; inset: 0; pointer-events: none; z-index: 600;
-    opacity: 0; transition: opacity 0.8s ease;
+    opacity: 0; transition: opacity 0.7s ease;
   }
   body.awakened #cinemaHud { opacity: 1; }
 
-  .hud-corner-tl {
-    position: fixed; top: 22px; left: 28px;
-    display: flex; align-items: center; gap: 10px;
-    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em;
+  .hud-tl {
+    position: fixed; top: 20px; left: 26px;
+    display: flex; align-items: center; gap: 11px;
+    font-family: var(--font-kaiti); font-size: 15px; letter-spacing: 0.14em;
     color: var(--ink-mute); pointer-events: auto; cursor: pointer;
-    transition: color 0.3s ease;
   }
-  body.dark-world .hud-corner-tl { color: var(--dark-mute); }
-  .hud-seal {
-    width: 22px; height: 22px; background: var(--vermilion); color: #FAF5EC;
-    font-family: var(--font-serif); font-size: 11px; font-weight: 700;
-    display: inline-flex; align-items: center; justify-content: center; border-radius: 2px;
+  body.dark-world .hud-tl { color: var(--dark-mute); }
+
+  .hud-seal-sm {
+    width: 26px; height: 26px; background: var(--vermilion); color: #FAF5EA;
+    font-family: var(--font-seal); font-size: 14px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,245,230,0.3);
   }
 
-  .hud-corner-tr {
-    position: fixed; top: 20px; right: 26px;
-    display: flex; align-items: center; gap: 6px;
-    pointer-events: auto;
+  /* Dynamic per-world Cinnabar Seal Stamp ("咚!" slam animation) */
+  #worldSeal {
+    position: fixed; bottom: 58px; right: 28px; z-index: 590;
+    width: 44px; min-height: 44px; padding: 6px 4px;
+    border: 2px solid var(--vermilion);
+    background: rgba(184, 53, 34, 0.08);
+    color: var(--vermilion);
+    font-family: var(--font-seal); font-size: 18px; line-height: 1.08;
+    writing-mode: vertical-rl; text-align: center; letter-spacing: 0.12em;
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(1) rotate(-4deg);
+    box-shadow: inset 0 0 0 1px rgba(184, 53, 34, 0.25);
+  }
+  body.awakened #worldSeal { opacity: 0.88; }
+  body.dark-world #worldSeal {
+    border-color: #DF664C; color: #DF664C;
+    background: rgba(223, 102, 76, 0.12);
+  }
+  #worldSeal.slam {
+    animation: sealSlam 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
+  @keyframes sealSlam {
+    0%   { opacity: 0; transform: scale(2.35) rotate(-18deg); filter: blur(2px); }
+    55%  { opacity: 1; transform: scale(0.92) rotate(-2deg); filter: blur(0); }
+    100% { opacity: 0.88; transform: scale(1) rotate(-4deg); }
+  }
+
+  .hud-tr {
+    position: fixed; top: 18px; right: 24px;
+    display: flex; align-items: center; gap: 7px; pointer-events: auto;
   }
   .ghost-btn {
-    height: 28px; padding: 0 11px; border-radius: 999px;
-    border: 1px solid rgba(22, 21, 19, 0.14);
-    background: rgba(244, 239, 230, 0.45);
-    backdrop-filter: blur(8px);
-    color: var(--ink-soft); font-family: var(--font-mono); font-size: 11px;
+    height: 30px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid rgba(23, 22, 20, 0.16);
+    background: rgba(244, 239, 228, 0.58); backdrop-filter: blur(8px);
+    color: var(--ink-soft); font-family: var(--font-kaiti); font-size: 13px;
     cursor: pointer; transition: all 0.25s ease;
   }
   .ghost-btn:hover { border-color: var(--vermilion); color: var(--vermilion); }
   body.dark-world .ghost-btn {
-    border-color: rgba(242, 236, 225, 0.16);
-    background: rgba(16, 15, 14, 0.45); color: var(--dark-mute);
+    border-color: rgba(242, 236, 224, 0.2);
+    background: rgba(16, 15, 14, 0.55); color: var(--dark-mute);
   }
-  body.dark-world .ghost-btn:hover { color: var(--dark-text); border-color: rgba(242,236,225,0.45); }
+  body.dark-world .ghost-btn:hover { color: var(--dark-text); border-color: rgba(242,236,224,0.5); }
 
-  /* Razor-thin edge progress scrub rail */
+  .hud-nav-float {
+    position: fixed; bottom: 18px; right: 24px;
+    display: flex; align-items: center; gap: 7px; pointer-events: auto;
+  }
+
   .edge-rail {
-    position: fixed; bottom: 0; left: 0; right: 0; height: 26px;
-    display: flex; align-items: flex-end; gap: 3px; padding: 0 18px 8px;
+    position: fixed; bottom: 0; left: 0; right: 0; height: 24px;
+    display: flex; align-items: flex-end; gap: 3px; padding: 0 18px 7px;
     pointer-events: auto; opacity: 0.45; transition: opacity 0.3s ease;
   }
   .edge-rail:hover { opacity: 1; }
   .edge-seg {
-    flex: 1; height: 2px; background: rgba(22, 21, 19, 0.16);
+    flex: 1; height: 2px; background: rgba(23, 22, 20, 0.18);
     cursor: pointer; position: relative; transition: all 0.35s var(--ease);
   }
   .edge-seg::before { content: ""; position: absolute; inset: -16px 0 -8px; }
-  .edge-seg.done { background: rgba(22, 21, 19, 0.42); }
-  .edge-seg.now { background: var(--vermilion); height: 3.5px; flex: 1.8; }
-  body.dark-world .edge-seg { background: rgba(242, 236, 225, 0.14); }
-  body.dark-world .edge-seg.done { background: rgba(242, 236, 225, 0.36); }
+  .edge-seg.done { background: rgba(23, 22, 20, 0.46); }
+  .edge-seg.now { background: var(--vermilion); height: 3.5px; flex: 1.9; }
+  body.dark-world .edge-seg { background: rgba(242, 236, 224, 0.15); }
+  body.dark-world .edge-seg.done { background: rgba(242, 236, 224, 0.38); }
   body.dark-world .edge-seg.now { background: #E4674B; }
 
-  .hud-nav-float {
-    position: fixed; bottom: 22px; right: 26px;
-    display: flex; align-items: center; gap: 8px; pointer-events: auto;
-  }
-
   /* =========================================================
-     WORLD OVERLAY LAYER (PURE SPATIAL TYPOGRAPHY — NO CARDS!)
+     SPATIAL WORLDS & BRUSH-REVEAL MOTION
      ========================================================= */
-  #overlays {
-    position: fixed; inset: 0; z-index: 20; pointer-events: none;
-  }
+  #overlays { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
   .world {
     position: absolute; inset: 0;
     opacity: 0; visibility: hidden; pointer-events: none;
-    transform: scale(0.975);
-    transition: opacity 0.55s ease, transform 0.8s var(--ease), visibility 0s linear 0.55s;
+    transform: scale(0.98);
+    transition: opacity 0.48s ease, transform 0.78s var(--ease), visibility 0s linear 0.48s;
   }
   .world.active {
     opacity: 1; visibility: visible; pointer-events: auto;
     transform: scale(1);
-    transition: opacity 0.78s var(--ease), transform 0.95s var(--ease), visibility 0s linear 0s;
+    transition: opacity 0.72s var(--ease), transform 0.9s var(--ease), visibility 0s linear 0s;
   }
 
-  /* Reusable floating cinema action pill */
+  /* Calligraphic brush-wipe entrance for titles */
+  .world.active .brush-in {
+    animation: brushWipe 1.05s var(--ease) both;
+  }
+  @keyframes brushWipe {
+    0%   { clip-path: inset(0 100% 0 0); opacity: 0.2; transform: translateX(-14px); }
+    100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translateX(0); }
+  }
+
   .cue-btn {
     display: inline-flex; align-items: center; gap: 9px;
-    padding: 10px 22px; border-radius: 999px;
-    border: 1px solid rgba(22, 21, 19, 0.22);
-    background: rgba(244, 239, 230, 0.82); backdrop-filter: blur(10px);
-    color: var(--ink); font-family: var(--font-sans); font-size: 13.5px; font-weight: 500;
-    letter-spacing: 0.06em; cursor: pointer;
+    padding: 10px 24px; border-radius: 999px;
+    border: 1px solid rgba(23, 22, 20, 0.28);
+    background: rgba(244, 239, 228, 0.84); backdrop-filter: blur(8px);
+    color: var(--ink); font-family: var(--font-kaiti); font-size: 16px;
+    letter-spacing: 0.08em; cursor: pointer;
     transition: all 0.3s var(--ease);
   }
   .cue-btn:hover {
     transform: translateY(-2px); border-color: var(--vermilion); color: var(--vermilion);
-    box-shadow: 0 10px 28px rgba(22, 21, 19, 0.12);
+    box-shadow: 0 10px 28px rgba(23, 22, 20, 0.14);
   }
   .cue-btn.primary {
     background: var(--ink); border-color: var(--ink); color: var(--paper);
@@ -158,20 +204,38 @@
     background: var(--vermilion); border-color: var(--vermilion); color: #FFFBF4;
   }
   .cue-btn.dark-cue {
-    background: rgba(242, 236, 225, 0.08); border-color: rgba(242, 236, 225, 0.26);
+    background: rgba(242, 236, 224, 0.09); border-color: rgba(242, 236, 224, 0.28);
     color: var(--dark-text);
   }
   .cue-btn.dark-cue:hover {
     background: var(--vermilion); border-color: var(--vermilion); color: #FFFBF4;
   }
 
-  /* =========================================================
-     WORLD 00: THE LAST BORING SLIDE (PPT FACADE + GRAVITY FALL)
-     ========================================================= */
-  #world-0 { background: #E6E4E1; z-index: 40; }
-  .ppt-shell {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
+  /* Shared Spatial Calligraphic Typography */
+  .ch-whisper {
+    font-family: var(--font-seal); font-size: 15px; letter-spacing: 0.24em;
+    color: var(--vermilion); margin-bottom: 10px;
   }
+  .spatial-h2 {
+    font-family: var(--font-calli); font-size: clamp(36px, 4.1vw, 62px);
+    font-weight: 400; line-height: 1.18; letter-spacing: 0.04em;
+    margin-bottom: 12px; text-wrap: balance;
+    text-shadow: 0 2px 14px rgba(244, 239, 228, 0.72);
+  }
+  body.dark-world .spatial-h2 {
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  }
+  .spatial-p {
+    font-family: var(--font-kaiti); font-size: clamp(15px, 1.25vw, 18px);
+    line-height: 1.78; color: var(--ink-soft); text-wrap: balance;
+  }
+  body.dark-world .spatial-p { color: rgba(242, 236, 224, 0.78); }
+
+  /* =========================================================
+     WORLD 00: TRADITIONAL BORING PPT FACADE
+     ========================================================= */
+  #world-0 { background: #E6E4E1; z-index: 40; font-family: "Microsoft YaHei", sans-serif; }
+  .ppt-shell { width: 100%; height: 100%; display: flex; flex-direction: column; }
   .ppt-bar {
     height: 40px; background: #F3F2F1; border-bottom: 1px solid #D2D0CE;
     display: flex; align-items: center; justify-content: space-between;
@@ -184,12 +248,10 @@
   }
   .ppt-body { flex: 1; display: flex; overflow: hidden; }
   .ppt-rail {
-    width: 170px; background: #F3F2F1; border-right: 1px solid #D2D0CE;
+    width: 168px; background: #F3F2F1; border-right: 1px solid #D2D0CE;
     padding: 14px 12px; display: flex; flex-direction: column; gap: 10px;
   }
-  .ppt-thumb {
-    display: flex; gap: 6px; font-size: 10px; color: #666;
-  }
+  .ppt-thumb { display: flex; gap: 6px; font-size: 10px; color: #666; }
   .ppt-thumb-box {
     flex: 1; aspect-ratio: 16/9; background: #fff; border: 1px solid #C8C6C4;
     padding: 6px; display: flex; flex-direction: column; justify-content: center; gap: 3px;
@@ -206,22 +268,17 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
   #boringBg { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-  /* Rigid boring elements that will literally UNHINGE & FALL under gravity */
-  .fall-piece {
-    position: relative; z-index: 3; will-change: transform, opacity;
-  }
+  .fall-piece { position: relative; z-index: 3; will-change: transform, opacity; }
   .ppt-title-blk {
     text-align: center; padding: 18px 34px;
     background: rgba(255,255,255,0.68); border: 1px dashed rgba(120,120,120,0.28);
     margin-bottom: 16px;
   }
   .ppt-title-blk h1 {
-    font-family: "SimSun", "Songti SC", serif; font-size: clamp(24px, 3vw, 40px);
+    font-family: "SimSun", serif; font-size: clamp(24px, 3vw, 40px);
     color: #2B2B2B; letter-spacing: 0.05em; margin-bottom: 8px;
   }
   .ppt-title-blk p { font-size: clamp(13px, 1.3vw, 17px); color: #585858; }
-
   .ppt-agenda-boring {
     display: flex; gap: 18px; font-size: 12.5px; color: #686868;
     background: rgba(255,255,255,0.72); padding: 8px 20px; border: 1px solid #E2E2E2;
@@ -237,299 +294,248 @@
   }
 
   /* =========================================================
-     WORLD 01: AWAKENED FULL-BLEED HORIZON (PURE FILM TITLE)
+     WORLD 01: AWAKENED CALLIGRAPHY SCROLL HORIZON
      ========================================================= */
   .w1-wrap {
     position: relative; width: 100%; height: 100%;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 86px 7vw 56px;
+    padding: 80px 6.5vw 54px;
   }
-  .w1-title-block { max-width: 720px; }
+  .w1-title-block { max-width: 780px; }
   .w1-kicker {
-    font-size: 13px; letter-spacing: 0.28em; color: var(--vermilion);
-    margin-bottom: 18px; display: flex; align-items: center; gap: 14px;
+    font-family: var(--font-seal); font-size: 16px; letter-spacing: 0.28em;
+    color: var(--vermilion); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 14px;
   }
-  .w1-kicker::before { content: ""; width: 36px; height: 1px; background: var(--vermilion); }
+  .w1-kicker::before { content: ""; width: 38px; height: 1.5px; background: var(--vermilion); }
   .w1-h1 {
-    font-family: var(--font-serif); font-size: clamp(48px, 6.2vw, 90px);
-    font-weight: 700; line-height: 1.08; letter-spacing: 0.02em;
-    color: var(--ink); margin-bottom: 22px;
+    font-family: var(--font-calli); font-size: clamp(58px, 7.6vw, 114px);
+    font-weight: 400; line-height: 1.08; letter-spacing: 0.04em;
+    color: var(--ink); margin-bottom: 20px;
+    text-shadow: 0 6px 26px rgba(244, 239, 228, 0.85);
   }
   .w1-lead {
-    font-family: var(--font-serif); font-size: clamp(16px, 1.42vw, 21px);
-    color: var(--ink-soft); line-height: 1.7; max-width: 660px;
+    font-family: var(--font-kaiti); font-size: clamp(18px, 1.55vw, 24px);
+    color: var(--ink-soft); line-height: 1.7; max-width: 680px;
+    text-shadow: 0 0 16px rgba(244, 239, 228, 0.92);
   }
   .w1-vert {
-    position: absolute; right: 6vw; top: 11vh;
-    writing-mode: vertical-rl; font-family: var(--font-serif);
-    font-size: 16.5px; letter-spacing: 0.34em; line-height: 2.2;
-    color: rgba(22, 21, 19, 0.78);
-    text-shadow: 0 0 18px rgba(244, 239, 230, 0.96), 0 0 8px rgba(244, 239, 230, 0.92);
+    position: absolute; right: 5.5vw; top: 14vh;
+    writing-mode: vertical-rl; font-family: var(--font-calli);
+    font-size: 22px; letter-spacing: 0.24em; line-height: 2.05;
+    color: rgba(23, 22, 20, 0.84);
+    text-shadow: 0 0 20px rgba(244, 239, 228, 0.98), 0 0 8px rgba(244, 239, 228, 0.94);
   }
   .w1-chapters {
     display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
-    padding-top: 18px; border-top: 1px solid rgba(22, 21, 19, 0.14);
+    padding-top: 16px; border-top: 1px solid rgba(23, 22, 20, 0.16);
+    padding-right: 110px;
   }
   .w1-ch {
     display: flex; align-items: baseline; gap: 8px; cursor: pointer;
-    font-family: var(--font-serif); font-size: 16px; color: var(--ink-soft);
+    font-family: var(--font-kaiti); font-size: 17px; color: var(--ink-soft);
     transition: color 0.25s ease, transform 0.25s ease;
   }
   .w1-ch:hover { color: var(--vermilion); transform: translateY(-2px); }
-  .w1-ch b { font-size: 20px; color: var(--vermilion); font-weight: 700; }
+  .w1-ch b { font-family: var(--font-calli); font-size: 26px; color: var(--vermilion); font-weight: 400; }
 
   /* =========================================================
-     WORLD 02: 壹·溯本求源 — FULL-VIEWPORT 3D ORBITAL GYROSCOPE
+     WORLD 02: 壹·溯本求源 — WATER-INK TAIJI 3D VORTEX
      ========================================================= */
   .spatial-caption-tl {
-    position: absolute; top: 72px; left: 5vw; max-width: 440px; pointer-events: none;
-  }
-  .ch-whisper {
-    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
-    color: var(--vermilion); margin-bottom: 10px;
-  }
-  .spatial-h2 {
-    font-family: var(--font-serif); font-size: clamp(28px, 3.2vw, 48px);
-    font-weight: 700; line-height: 1.18; letter-spacing: 0.02em; margin-bottom: 12px;
-    text-wrap: balance;
-  }
-  .spatial-p {
-    font-size: clamp(14px, 1.15vw, 16px); line-height: 1.75; color: var(--ink-soft);
-    text-wrap: balance;
-  }
-  body.dark-world .spatial-p { color: rgba(242, 236, 225, 0.74); }
-
-  .w2-annot-l, .w2-annot-r {
-    position: absolute; bottom: 84px; max-width: 340px;
-    transition: opacity 0.45s ease, transform 0.55s var(--ease);
-  }
-  .w2-annot-l { left: 5vw; }
-  .w2-annot-r { right: 5vw; text-align: right; }
-  .w2-annot-title {
-    font-family: var(--font-serif); font-size: 22px; font-weight: 700;
-    margin-bottom: 8px;
-  }
-  .w2-annot-lines {
-    font-size: 13.5px; line-height: 1.85; color: var(--ink-soft);
-  }
-  .w2-controls {
-    position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 10px;
+    position: absolute; top: 68px; left: 5vw; max-width: 460px; pointer-events: none;
   }
   .w2-quote {
-    position: absolute; top: 78px; right: 5vw; text-align: right; max-width: 360px;
-    font-family: var(--font-serif); font-size: 16px; color: var(--ink-soft); line-height: 1.7;
+    position: absolute; top: 74px; right: 5vw; text-align: right; max-width: 380px;
+    font-family: var(--font-calli); font-size: 28px; color: var(--ink); line-height: 1.45;
   }
   .w2-quote small {
-    display: block; font-family: var(--font-sans); font-size: 12.5px;
-    color: var(--ink-mute); margin-top: 8px;
+    display: block; font-family: var(--font-kaiti); font-size: 14px;
+    color: var(--ink-mute); margin-top: 6px;
+  }
+  .w2-annot-l, .w2-annot-r {
+    position: absolute; bottom: 88px; max-width: 360px;
+    transition: opacity 0.45s ease;
+  }
+  .w2-annot-l { left: 5vw; }
+  .w2-annot-r { right: 8vw; text-align: right; }
+  .w2-annot-title { font-family: var(--font-calli); font-size: 30px; margin-bottom: 6px; }
+  .w2-annot-lines { font-family: var(--font-kaiti); font-size: 15.5px; line-height: 1.85; color: var(--ink-soft); }
+  .w2-controls {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px;
   }
 
   /* =========================================================
-     WORLD 03: 贰·明德 — FULL-SCREEN CHOICE VECTOR UNIVERSE
+     WORLD 03: 贰·明德 — INK PLUM BRANCHES & BLOOMING PETALS
      ========================================================= */
-  .w3-thesis {
-    position: absolute; top: 70px; left: 5vw; max-width: 560px; pointer-events: none;
-  }
-  .w3-quote-big {
-    position: absolute; bottom: 54px; left: 5vw; max-width: 680px; pointer-events: none;
-  }
+  .w3-thesis { position: absolute; top: 68px; left: 5vw; max-width: 560px; pointer-events: none; }
+  .w3-quote-big { position: absolute; bottom: 48px; left: 5vw; max-width: 680px; pointer-events: none; }
   .w3-quote-big blockquote {
-    font-family: var(--font-serif); font-size: clamp(20px, 2.2vw, 31px);
-    line-height: 1.45; color: var(--ink); font-weight: 700; margin-bottom: 8px;
+    font-family: var(--font-calli); font-size: clamp(26px, 2.7vw, 38px);
+    line-height: 1.4; color: var(--ink); font-weight: 400; margin-bottom: 6px;
+    text-shadow: 0 0 14px rgba(244, 239, 228, 0.9);
   }
-  .w3-quote-big span {
-    font-family: var(--font-serif); font-size: 14.5px; color: var(--ink-mute);
-  }
+  .w3-quote-big span { font-family: var(--font-kaiti); font-size: 16px; color: var(--ink-mute); }
   .w3-selector {
-    position: absolute; right: 5vw; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 18px; max-width: 320px;
+    position: absolute; right: 5.5vw; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 18px; max-width: 340px;
   }
   .w3-node {
-    cursor: pointer; padding-left: 16px; border-left: 2px solid rgba(22,21,19,0.16);
-    transition: all 0.35s var(--ease); opacity: 0.58;
+    cursor: pointer; padding-left: 16px; border-left: 2px solid rgba(23,22,20,0.18);
+    transition: all 0.35s var(--ease); opacity: 0.62;
   }
-  .w3-node:hover, .w3-node.on {
-    opacity: 1; border-left-color: var(--vermilion); transform: translateX(-6px);
-  }
-  .w3-node h3 { font-family: var(--font-serif); font-size: 23px; margin-bottom: 4px; }
-  .w3-node p { font-size: 13.5px; line-height: 1.62; color: var(--ink-soft); text-wrap: balance; }
+  .w3-node:hover, .w3-node.on { opacity: 1; border-left-color: var(--vermilion); transform: translateX(-6px); }
+  .w3-node h3 { font-family: var(--font-calli); font-size: 32px; font-weight: 400; margin-bottom: 3px; }
+  .w3-node p { font-family: var(--font-kaiti); font-size: 15px; line-height: 1.62; color: var(--ink-soft); text-wrap: balance; }
 
   /* =========================================================
-     WORLD 04: 贰·慎独 — FULL-SCREEN PITCH-BLACK DARK ROOM
+     WORLD 04: 贰·慎独 — FLICKERING CANDLE & INK SMOKE
      ========================================================= */
-  .w4-header {
-    position: absolute; top: 72px; left: 5vw; max-width: 500px; pointer-events: none;
-  }
-  .w4-tenets {
-    position: absolute; left: 5vw; bottom: 96px; display: flex; gap: 44px; max-width: 88vw;
-    pointer-events: none;
-  }
-  .w4-t { max-width: 280px; }
-  .w4-t h3 {
-    font-family: var(--font-serif); font-size: 24px; color: #F1B39B;
-    margin-bottom: 6px; letter-spacing: 0.08em;
-  }
-  .w4-t p { font-size: 13.5px; line-height: 1.72; color: rgba(242, 236, 225, 0.74); text-wrap: balance; }
+  .w4-header { position: absolute; top: 68px; left: 5vw; max-width: 520px; pointer-events: none; }
   .w4-action {
-    position: absolute; top: 76px; right: 5vw;
+    position: absolute; top: 72px; right: 5vw;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
   }
   .w4-case {
-    max-width: 340px; text-align: right; font-size: 13px; line-height: 1.7;
-    color: rgba(242, 236, 225, 0.62);
+    max-width: 360px; text-align: right; font-family: var(--font-kaiti); font-size: 15px;
+    line-height: 1.72; color: rgba(242, 236, 224, 0.7); text-wrap: balance;
   }
+  .w4-tenets {
+    position: absolute; left: 5vw; bottom: 92px; display: flex; gap: 40px; max-width: 84vw; pointer-events: none;
+  }
+  .w4-t { max-width: 280px; }
+  .w4-t h3 { font-family: var(--font-calli); font-size: 32px; font-weight: 400; color: #F2B59D; margin-bottom: 5px; }
+  .w4-t p { font-family: var(--font-kaiti); font-size: 15px; line-height: 1.72; color: rgba(242, 236, 224, 0.78); text-wrap: balance; }
   .w4-whisper {
-    position: absolute; bottom: 38px; left: 5vw;
-    font-family: var(--font-serif); font-size: 15px; color: rgba(242, 236, 225, 0.56);
-    letter-spacing: 0.06em; pointer-events: none;
+    position: absolute; bottom: 36px; left: 5vw;
+    font-family: var(--font-kaiti); font-size: 16.5px; color: rgba(242, 236, 224, 0.62); pointer-events: none;
   }
 
   /* =========================================================
-     WORLD 05: 叁·律己 — THE BREAKOUT CHART + PROCRATINATION ANCHOR
+     WORLD 05: 叁·律己 — FEIBAI INK BRUSH BREAKOUT + SPLATTER
      ========================================================= */
-  .w5-top {
-    position: absolute; top: 68px; left: 5vw; max-width: 620px; pointer-events: none;
-  }
+  .w5-top { position: absolute; top: 64px; left: 5vw; max-width: 640px; pointer-events: none; }
   .w5-controls {
-    position: absolute; top: 74px; right: 5vw;
+    position: absolute; top: 72px; right: 5vw;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
   }
   .w5-case {
-    max-width: 360px; text-align: right; font-size: 13px; line-height: 1.68;
-    color: var(--ink-soft); text-wrap: balance;
+    max-width: 370px; text-align: right; font-family: var(--font-kaiti); font-size: 14.5px;
+    line-height: 1.68; color: var(--ink-soft); text-wrap: balance;
   }
   .w5-points {
-    position: absolute; bottom: 56px; left: 5vw; right: 11vw;
-    display: flex; justify-content: space-between; gap: 22px; pointer-events: none;
+    position: absolute; bottom: 54px; left: 5vw; right: 12vw;
+    display: flex; justify-content: space-between; gap: 20px; pointer-events: none;
   }
   .w5-pt { max-width: 240px; }
-  .w5-pt b { font-family: var(--font-serif); font-size: 17px; display: block; margin-bottom: 3px; }
-  .w5-pt span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; }
+  .w5-pt b { font-family: var(--font-calli); font-size: 26px; font-weight: 400; display: block; margin-bottom: 3px; }
+  .w5-pt span { font-family: var(--font-kaiti); font-size: 14.5px; color: var(--ink-soft); line-height: 1.58; }
 
   /* =========================================================
-     WORLD 06: 叁·修心 — STORM TO STILL WATER MIRROR
+     WORLD 06: 叁·修心 — RAGING INK WAVES -> STILL KOI POND
      ========================================================= */
-  .w6-top {
-    position: absolute; top: 68px; left: 5vw; max-width: 520px; pointer-events: none;
-  }
+  .w6-top { position: absolute; top: 64px; left: 5vw; max-width: 560px; pointer-events: none; }
   .w6-center-cta {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px;
   }
   .w6-motto {
-    font-family: var(--font-serif); font-size: clamp(20px, 2.3vw, 32px);
-    color: var(--ink); letter-spacing: 0.05em; max-width: 720px;
-    transition: color 0.6s ease;
+    font-family: var(--font-calli); font-size: clamp(28px, 3vw, 44px);
+    color: var(--ink); letter-spacing: 0.05em; max-width: 780px;
+    text-shadow: 0 0 22px rgba(244, 239, 228, 0.95);
   }
   .w6-mirror-row {
-    position: absolute; left: 5vw; right: 11vw; bottom: 56px;
-    display: flex; justify-content: space-between; gap: 22px; pointer-events: none;
+    position: absolute; left: 5vw; right: 12vw; bottom: 54px;
+    display: flex; justify-content: space-between; gap: 20px; pointer-events: none;
   }
-  .w6-step { max-width: 250px; }
-  .w6-step b { font-family: var(--font-serif); font-size: 18px; color: var(--ink); display: block; margin-bottom: 4px; }
-  .w6-step span { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+  .w6-step { max-width: 245px; }
+  .w6-step b { font-family: var(--font-calli); font-size: 26px; font-weight: 400; color: var(--ink); display: block; margin-bottom: 3px; }
+  .w6-step span { font-family: var(--font-kaiti); font-size: 14.5px; color: var(--ink-soft); line-height: 1.6; }
 
   /* =========================================================
-     WORLD 07: 叁·践责 — 3D CAMERA PULL-BACK GALAXY
+     WORLD 07: 叁·践责 — 3D NIGHT-INK LANTERN GALAXY
      ========================================================= */
-  .w7-head {
-    position: absolute; top: 68px; left: 5vw; max-width: 480px; pointer-events: none;
-  }
+  .w7-head { position: absolute; top: 64px; left: 5vw; max-width: 500px; pointer-events: none; }
   .w7-scale-bar {
-    position: absolute; right: 5vw; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 14px;
+    position: absolute; right: 5.5vw; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 16px;
   }
   .scale-pill {
     text-align: right; cursor: pointer; padding-right: 14px;
-    border-right: 2px solid rgba(242,236,225,0.24);
+    border-right: 2px solid rgba(242,236,224,0.24);
     transition: all 0.35s var(--ease); opacity: 0.68;
   }
-  .scale-pill:hover, .scale-pill.on {
-    opacity: 1; border-right-color: var(--bronze); transform: translateX(-6px);
-  }
-  .scale-pill b { font-family: var(--font-serif); font-size: 20px; color: #F5C784; display: block; }
-  .scale-pill span { font-size: 12.5px; color: rgba(242,236,225,0.82); display: block; max-width: 280px; margin-top: 3px; text-wrap: balance; }
-  .w7-foot {
-    position: absolute; bottom: 44px; left: 5vw; max-width: 680px; pointer-events: none;
-  }
-  .w7-foot p { font-family: var(--font-serif); font-size: 17px; color: var(--dark-text); margin-bottom: 6px; }
-  .w7-foot small { font-size: 13px; color: var(--dark-mute); }
+  .scale-pill:hover, .scale-pill.on { opacity: 1; border-right-color: var(--bronze); transform: translateX(-6px); }
+  .scale-pill b { font-family: var(--font-calli); font-size: 28px; font-weight: 400; color: #F5C784; display: block; }
+  .scale-pill span { font-family: var(--font-kaiti); font-size: 14.5px; color: rgba(242,236,224,0.84); display: block; max-width: 290px; margin-top: 2px; text-wrap: balance; }
+  .w7-foot { position: absolute; bottom: 42px; left: 5vw; max-width: 680px; pointer-events: none; }
+  .w7-foot p { font-family: var(--font-calli); font-size: 25px; color: var(--dark-text); margin-bottom: 5px; }
+  .w7-foot small { font-family: var(--font-kaiti); font-size: 14px; color: var(--dark-mute); }
 
   /* =========================================================
-     WORLD 08: 叁·慎言 — 3D BULLET-TIME RUMOR STORM
+     WORLD 08: 叁·慎言 — INK CLOUD STORM & JADE TAIJI FREEZE
      ========================================================= */
-  .w8-head {
-    position: absolute; top: 68px; left: 5vw; max-width: 480px; pointer-events: none;
-  }
+  .w8-head { position: absolute; top: 64px; left: 5vw; max-width: 520px; pointer-events: none; }
   .w8-btn-wrap {
-    position: absolute; top: 74px; right: 5vw;
+    position: absolute; top: 72px; right: 5vw;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
   }
   .w8-pillars {
-    position: absolute; bottom: 56px; left: 5vw; right: 11vw;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+    position: absolute; bottom: 54px; left: 5vw; right: 12vw;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px;
     pointer-events: none; transition: opacity 0.6s ease, transform 0.7s var(--ease);
   }
-  .w8-pillars.dimmed { opacity: 0.32; transform: translateY(10px); }
-  .w8-p h4 { font-family: var(--font-serif); font-size: 22px; color: var(--vermilion); margin-bottom: 5px; }
-  .w8-p p { font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+  .w8-pillars.dimmed { opacity: 0.34; transform: translateY(10px); }
+  .w8-p h4 { font-family: var(--font-calli); font-size: 30px; font-weight: 400; color: var(--vermilion); margin-bottom: 4px; }
+  .w8-p p { font-family: var(--font-kaiti); font-size: 14.5px; line-height: 1.62; color: var(--ink-soft); }
 
   /* =========================================================
-     WORLD 09: 肆·知行合一 — 3D PERSPECTIVE CORRIDOR
+     WORLD 09: 肆·知行合一 — 3D INK ACADEMY ARCHWAY CORRIDOR
      ========================================================= */
-  .w9-head {
-    position: absolute; top: 68px; left: 5vw; max-width: 520px; pointer-events: none;
-  }
+  .w9-head { position: absolute; top: 64px; left: 5vw; max-width: 540px; pointer-events: none; }
   .w9-stage-display {
-    position: absolute; left: 5vw; bottom: 72px; max-width: 560px;
+    position: absolute; left: 5vw; bottom: 64px; max-width: 580px;
+    background: linear-gradient(90deg, rgba(244,239,228,0.88) 0%, rgba(244,239,228,0.6) 80%, transparent 100%);
+    padding: 12px 20px 12px 0;
   }
-  .w9-step-tag {
-    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.18em;
-    color: var(--vermilion); margin-bottom: 8px;
-  }
-  .w9-step-title {
-    font-family: var(--font-serif); font-size: clamp(32px, 3.8vw, 52px);
-    font-weight: 700; margin-bottom: 10px; color: var(--ink);
-  }
-  .w9-step-desc {
-    font-size: 15.5px; line-height: 1.78; color: var(--ink-soft); margin-bottom: 20px;
-  }
+  .w9-step-tag { font-family: var(--font-seal); font-size: 15px; letter-spacing: 0.2em; color: var(--vermilion); margin-bottom: 6px; }
+  .w9-step-title { font-family: var(--font-calli); font-size: clamp(40px, 4.6vw, 66px); font-weight: 400; margin-bottom: 8px; color: var(--ink); }
+  .w9-step-desc { font-family: var(--font-kaiti); font-size: 17px; line-height: 1.78; color: var(--ink-soft); margin-bottom: 18px; }
   .w9-cadence {
-    position: absolute; right: 5vw; bottom: 72px;
+    position: absolute; right: 7vw; bottom: 68px;
     display: flex; flex-direction: column; gap: 12px; align-items: flex-end;
   }
   .cadence-item {
-    font-family: var(--font-serif); font-size: 18px; color: var(--ink-mute);
+    font-family: var(--font-kaiti); font-size: 18px; color: var(--ink-mute);
     cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 10px;
   }
-  .cadence-item.on { color: var(--ink); font-size: 22px; font-weight: 700; }
+  .cadence-item.on { font-family: var(--font-calli); color: var(--ink); font-size: 28px; }
   .cadence-item.on::after { content: ""; width: 22px; height: 2px; background: var(--vermilion); }
 
   /* =========================================================
-     WORLD 10: 终章 · 巨墨「修」与归于静谧 (THE QUIET RETURN)
+     WORLD 10: 终章 · 巨墨「修」与红枫孤舟
      ========================================================= */
   .w10-wrap {
     position: relative; width: 100%; height: 100%;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 64px 7vw;
+    text-align: center; padding: 60px 7vw;
   }
   .w10-realms {
     display: flex; gap: 36px; flex-wrap: wrap; justify-content: center;
-    margin-bottom: 40px; max-width: 960px;
+    margin-bottom: 34px; max-width: 980px;
   }
-  .w10-r { text-align: center; max-width: 195px; }
-  .w10-r b { font-family: var(--font-serif); font-size: 19px; color: var(--ink); display: block; margin-bottom: 5px; }
-  .w10-r span { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+  .w10-r { text-align: center; max-width: 210px; }
+  .w10-r b { font-family: var(--font-calli); font-size: 28px; font-weight: 400; color: var(--ink); display: block; margin-bottom: 4px; }
+  .w10-r span { font-family: var(--font-kaiti); font-size: 15px; color: var(--ink-soft); line-height: 1.6; }
 
   .w10-poem {
-    font-family: var(--font-serif); font-size: clamp(22px, 2.5vw, 34px);
-    line-height: 1.85; color: var(--ink); font-weight: 700;
-    letter-spacing: 0.06em; margin-bottom: 22px;
+    font-family: var(--font-calli); font-size: clamp(32px, 3.6vw, 52px);
+    line-height: 1.65; color: var(--ink); font-weight: 400;
+    letter-spacing: 0.08em; margin-bottom: 18px;
+    text-shadow: 0 0 22px rgba(244, 239, 228, 0.94);
   }
-  .w10-sub {
-    font-size: 14px; color: var(--ink-mute); letter-spacing: 0.24em; margin-bottom: 30px;
-  }
+  .w10-sub { font-family: var(--font-kaiti); font-size: 16px; color: var(--ink-mute); letter-spacing: 0.24em; margin-bottom: 28px; }
 
   /* Overview Drawer (Press O) */
   #atlasModal {
@@ -542,32 +548,31 @@
     margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 14px; overflow-y: auto;
   }
-  .atlas-cell {
-    padding: 18px; border: 1px solid rgba(242,236,225,0.14);
-    cursor: pointer; transition: all 0.25s ease;
-  }
-  .atlas-cell:hover, .atlas-cell.now { border-color: var(--vermilion); background: rgba(200,68,43,0.14); }
-  .atlas-cell small { font-family: var(--font-mono); font-size: 11px; color: #EFA28D; }
-  .atlas-cell div { font-family: var(--font-serif); font-size: 18px; margin-top: 6px; }
+  .atlas-cell { padding: 18px; border: 1px solid rgba(242,236,224,0.16); cursor: pointer; transition: all 0.25s ease; }
+  .atlas-cell:hover, .atlas-cell.now { border-color: var(--vermilion-bright); background: rgba(184,53,34,0.16); }
+  .atlas-cell small { font-family: var(--font-seal); font-size: 13px; color: #EFA28D; letter-spacing: 0.14em; }
+  .atlas-cell div { font-family: var(--font-calli); font-size: 26px; margin-top: 6px; }
 </style>
 </head>
 <body>
 
 <canvas id="worldCanvas"></canvas>
+<div class="scroll-vignette"></div>
+<div class="paper-grain"></div>
 <canvas id="fxCanvas"></canvas>
-<div class="grain"></div>
 
-<!-- MINIMAL FLOATING CINEMA HUD -->
+<!-- FLOATING CALLIGRAPHIC HUD -->
 <div id="cinemaHud">
-  <div class="hud-corner-tl" onclick="goWorld(1)">
-    <span class="hud-seal">修</span>
-    <span id="hudTitle">01 / 10 · 破界序幕</span>
+  <div class="hud-tl" onclick="goWorld(1)">
+    <span class="hud-seal-sm">修</span>
+    <span id="hudTitle">第壹幕 · 破界序幕</span>
   </div>
-  <div class="hud-corner-tr">
-    <button class="ghost-btn" id="btnSound" onclick="toggleSound()">🔊 声效</button>
-    <button class="ghost-btn" onclick="toggleAtlas()">⊞ 目录 [O]</button>
+  <div class="hud-tr">
+    <button class="ghost-btn" id="btnSound" onclick="toggleSound()">🔊 古琴声效</button>
+    <button class="ghost-btn" onclick="toggleAtlas()">⊞ 长卷目录 [O]</button>
     <button class="ghost-btn" onclick="toggleFull()">⛶ 全屏 [F]</button>
   </div>
+  <div id="worldSeal">破界</div>
   <div class="hud-nav-float">
     <button class="ghost-btn" onclick="prevWorld()">←</button>
     <button class="ghost-btn" onclick="nextWorld()">→</button>
@@ -576,12 +581,12 @@
 </div>
 
 <!-- =========================================================
-     SPATIAL WORLDS (ZERO MASTER SLIDE / ZERO BOX TEMPLATES)
+     SPATIAL CALLIGRAPHY WORLDS
      ========================================================= -->
 <div id="overlays">
 
-  <!-- WORLD 00: THE LAST BORING SLIDE -->
-  <section class="world active" id="world-0" data-title="传统模板">
+  <!-- WORLD 00: TRADITIONAL PPT FACADE -->
+  <section class="world active" id="world-0" data-title="传统模板" data-seal="破界">
     <div class="ppt-shell">
       <div class="ppt-bar">
         <div class="ppt-bar-l">
@@ -609,8 +614,8 @@
               <span>一、溯本求源</span><span>二、内省修德</span><span>三、严于律己</span><span>四、知行合一</span>
             </div>
             <div class="ppt-trigger" id="pptTrigger">
-              <button class="cue-btn primary" id="btnBreak" onclick="runBreakout()">撕破这页模板 · 进入演示 →</button>
-              <span style="font-family:var(--font-mono);font-size:11px;color:#6E6A63;">SPACE / → 触发物理破壳</span>
+              <button class="cue-btn primary" id="btnBreak" onclick="runBreakout()">泼墨撕页 · 展开水墨长卷 →</button>
+              <span style="font-size:11px;color:#6E6A63;">按 空格 / → 键破壳进入（建议开启声音）</span>
             </div>
           </div>
         </div>
@@ -622,19 +627,19 @@
     </div>
   </section>
 
-  <!-- WORLD 01: AWAKENED FULL-BLEED HORIZON -->
-  <section class="world" id="world-1" data-title="破界序幕">
+  <!-- WORLD 01: AWAKENED INK SCROLL COVER -->
+  <section class="world" id="world-1" data-title="破界序幕" data-seal="破界">
     <div class="w1-wrap">
       <div class="w1-title-block">
         <div class="w1-kicker">新时代大学生的自我修养与成长实践</div>
-        <h1 class="w1-h1">修身以立德，<br />克己以致远。</h1>
+        <h1 class="w1-h1 brush-in">修身以立德，<br />克己以致远。</h1>
         <p class="w1-lead">在自省中完善品格，在自律中磨炼意志，在担当中实现价值。</p>
-        <div style="margin-top:28px;display:flex;gap:12px;">
+        <div style="margin-top:26px;display:flex;gap:12px;">
           <button class="cue-btn primary" onclick="nextWorld()">步入第一境 · 溯本求源 →</button>
-          <button class="cue-btn" onclick="replayIntro()">↺ 重看破壳</button>
+          <button class="cue-btn" onclick="replayIntro()">↺ 重演撕页泼墨</button>
         </div>
       </div>
-      <div class="w1-vert">自省以明心 · 自律以立行 · 慎独以守正 · 担当以致远</div>
+      <div class="w1-vert">自省以明心 · 自律以立行<br />慎独以守正 · 担当以致远</div>
       <div class="w1-chapters">
         <div class="w1-ch" onclick="goWorld(2)"><b>壹</b><span>溯本求源，明晰修身克己之道</span></div>
         <div class="w1-ch" onclick="goWorld(3)"><b>贰</b><span>内省修德，涵养青年君子品格</span></div>
@@ -644,11 +649,11 @@
     </div>
   </section>
 
-  <!-- WORLD 02: 壹·溯本求源 (3D ORBITAL GYROSCOPE) -->
-  <section class="world" id="world-2" data-title="壹 · 溯本求源">
+  <!-- WORLD 02: 壹·溯本求源 (WATER-INK TAIJI 3D VORTEX) -->
+  <section class="world" id="world-2" data-title="壹 · 溯本求源" data-seal="三省">
     <div class="spatial-caption-tl">
-      <div class="ch-whisper">CHAPTER 01 · 溯本求源</div>
-      <h2 class="spatial-h2">修身与克己，<br />内外双轨的引力</h2>
+      <div class="ch-whisper">第一专题 · 溯本求源</div>
+      <h2 class="spatial-h2 brush-in">修身与克己，<br />内外墨韵的引力</h2>
       <p class="spatial-p">学业上抵住拖延与作弊诱惑，人际中处好宿舍关系，网络中保持清醒——修身克己，就是把知识学好、把人做好的基本功。</p>
     </div>
 
@@ -682,12 +687,12 @@
     </div>
   </section>
 
-  <!-- WORLD 03: 贰·明德 (CHOICE VECTOR FIELD) -->
-  <section class="world" id="world-3" data-title="贰 · 明德">
+  <!-- WORLD 03: 贰·明德 (INK BRANCHES & BLOOMING PETALS) -->
+  <section class="world" id="world-3" data-title="贰 · 明德生花" data-seal="明德">
     <div class="w3-thesis">
-      <div class="ch-whisper">CHAPTER 02 · 内省修德 · 明德</div>
-      <h2 class="spatial-h2">微小偏转，<br />长出截然不同的人生轨迹</h2>
-      <p class="spatial-p">移动指针，观察每一次日常选择如何汇聚为青年君子的四重品格。</p>
+      <div class="ch-whisper">第二专题 · 内省修德 · 明德</div>
+      <h2 class="spatial-h2 brush-in">枯墨生花，<br />每一次选择皆成风骨</h2>
+      <p class="spatial-p">点击右侧四德，观水墨虬枝在宣纸上舒展绽放朱砂红梅。</p>
     </div>
 
     <div class="w3-selector" id="w3Selector">
@@ -715,17 +720,17 @@
     </div>
   </section>
 
-  <!-- WORLD 04: 贰·慎独 (PITCH-BLACK VOLUMETRIC LANTERN) -->
-  <section class="world" id="world-4" data-title="贰 · 慎独暗室" data-dark="1">
+  <!-- WORLD 04: 贰·慎独 (FLICKERING CANDLE & INK SMOKE) -->
+  <section class="world" id="world-4" data-title="贰 · 慎独暗室" data-seal="慎独" data-dark="1">
     <div class="w4-header">
-      <div class="ch-whisper" style="color:#E8876D;">CHAPTER 02 · 内省修德 · 慎独</div>
-      <h2 class="spatial-h2" style="color:var(--dark-text);">无人监督时，<br />谁在照亮暗室？</h2>
-      <p class="spatial-p">移动指针，以心灯照亮暗夜。真正的自律，源于内心的坚守。</p>
+      <div class="ch-whisper" style="color:#E8876D;">第二专题 · 内省修德 · 慎独</div>
+      <h2 class="spatial-h2 brush-in" style="color:var(--dark-text);">无人监督时，<br />谁在照亮暗室？</h2>
+      <p class="spatial-p">移动指针如执烛夜行，青烟袅袅中照见内心坚守。</p>
     </div>
 
     <div class="w4-action">
       <button class="cue-btn dark-cue" id="btnDarkWatch" onclick="toggleDarkWatch()">熄灭外界灯光 · 进入无人监考</button>
-      <div class="w4-case" id="w4CaseText">
+      <div class="w4-case">
         校园案例：无人监考照样诚实作答；面对可直接复制的网络答案，依然坚持独立思考、认真完成作业。
       </div>
     </div>
@@ -748,16 +753,16 @@
     <div class="w4-whisper">将外在约束转化为内在自觉，让自律成为习惯，让诚信成为底色。</div>
   </section>
 
-  <!-- WORLD 05: 叁·律己 (THE BREAKOUT CHART + ANCHOR HOMAGE) -->
-  <section class="world" id="world-5" data-title="叁 · 律己破框">
+  <!-- WORLD 05: 叁·律己 (FEIBAI BRUSH BREAKOUT + SPLATTER) -->
+  <section class="world" id="world-5" data-title="叁 · 律己破框" data-seal="律己">
     <div class="w5-top">
-      <div class="ch-whisper">CHAPTER 03 · 严于律己 · 律己</div>
-      <h2 class="spatial-h2" id="w5Title">被拖延之锚拽住的船，<br />如何冲破边框？</h2>
-      <p class="spatial-p" id="w5Sub">自律不是拒绝享受，而是能够掌控自己的时间与选择。</p>
+      <div class="ch-whisper">第三专题 · 严于律己 · 律己</div>
+      <h2 class="spatial-h2 brush-in" id="w5Title">被拖延之锚拽住的舟，<br />如何挥墨破框？</h2>
+      <p class="spatial-p">自律不是拒绝享受，而是能够掌控自己的时间与选择。</p>
     </div>
 
     <div class="w5-controls">
-      <button class="cue-btn primary" id="btnSnapAnchor" onclick="toggleAnchorSnap()">⚡ 斩断拖延之锚 · 启动 14 天倒排</button>
+      <button class="cue-btn primary" id="btnSnapAnchor" onclick="toggleAnchorSnap()">⚡ 斩断拖延之锚 · 挥墨冲破边框</button>
       <div class="w5-case">
         校园案例：考试周提前两周倒排复习计划，每天固定三项重点，拒绝临时抱佛脚；每周复盘一次执行情况。
       </div>
@@ -771,71 +776,71 @@
     </div>
   </section>
 
-  <!-- WORLD 06: 叁·修心 (FULL-SCREEN STORM TO STILL WATER) -->
-  <section class="world" id="world-6" data-title="叁 · 修心静水">
+  <!-- WORLD 06: 叁·修心 (INK STORM -> STILL WATER & KOI) -->
+  <section class="world" id="world-6" data-title="叁 · 修心静水" data-seal="修心">
     <div class="w6-top">
-      <div class="ch-whisper">CHAPTER 03 · 严于律己 · 修心</div>
-      <h2 class="spatial-h2">控制情绪不等于压抑，<br />而是理性表达</h2>
-      <p class="spatial-p">室友作息不同、小组意见不合时——冲动爆发前，先按下暂停键。</p>
+      <div class="ch-whisper">第三专题 · 严于律己 · 修心</div>
+      <h2 class="spatial-h2 brush-in">狂墨惊涛，<br />三秒化作镜面静水</h2>
+      <p class="spatial-p">控制情绪不等于压抑，而是理性表达。室友作息不同、小组分歧时先按下暂停键。</p>
     </div>
 
     <div class="w6-center-cta">
-      <div class="w6-motto" id="w6Motto">有修养，不是从不产生情绪，而是不让情绪支配行为。</div>
-      <button class="cue-btn primary" id="btnPause3s" onclick="toggleWaveCalm()">⏸ 先暂停 3 秒 · 切换换位视角</button>
+      <div class="w6-motto">有修养，不是从不产生情绪，而是不让情绪支配行为。</div>
+      <button class="cue-btn primary" id="btnPause3s" onclick="toggleWaveCalm()">⏸ 先暂停 3 秒 · 化涛为静水游鱼</button>
     </div>
 
     <div class="w6-mirror-row">
-      <div class="w6-step"><b>01 遇事冷静</b><span>情绪激动时先暂停，避免冲动言行。</span></div>
-      <div class="w6-step"><b>02 尊重差异</b><span>理性对待不同观点，不以偏激言语伤人。</span></div>
-      <div class="w6-step"><b>03 换位思考</b><span>理解他人处境与感受，减少不必要冲突。</span></div>
-      <div class="w6-step"><b>04 积极沟通</b><span>遇到矛盾主动交流，以协商代替指责。</span></div>
+      <div class="w6-step"><b>遇事冷静</b><span>情绪激动时先暂停，避免冲动言行。</span></div>
+      <div class="w6-step"><b>尊重差异</b><span>理性对待不同观点，不以偏激言语伤人。</span></div>
+      <div class="w6-step"><b>换位思考</b><span>理解他人处境与感受，减少不必要冲突。</span></div>
+      <div class="w6-step"><b>积极沟通</b><span>遇到矛盾主动交流，以协商代替指责。</span></div>
     </div>
   </section>
 
-  <!-- WORLD 07: 叁·践责 (3D CAMERA PULL-BACK GALAXY) -->
-  <section class="world" id="world-7" data-title="叁 · 践责星海" data-dark="1">
+  <!-- WORLD 07: 叁·践责 (3D LANTERN & INK GALAXY) -->
+  <section class="world" id="world-7" data-title="叁 · 践责星海" data-seal="共济" data-dark="1">
     <div class="w7-head">
-      <div class="ch-whisper" style="color:#E6B46A;">CHAPTER 03 · 严于律己 · 践责</div>
-      <h2 class="spatial-h2" style="color:var(--dark-text);">从一粒微光，<br />到万千共同体</h2>
-      <p class="spatial-p">修身于己，尽责于人，服务于集体。点击右侧层级，拉远 3D 镜头。</p>
+      <div class="ch-whisper" style="color:#E6B46A;">第三专题 · 严于律己 · 践责</div>
+      <h2 class="spatial-h2 brush-in" style="color:var(--dark-text);">从一灯微火，<br />到万千山河星海</h2>
+      <p class="spatial-p">修身于己，尽责于人，服务于集体。点击右侧四重尺度拉远镜头。</p>
     </div>
 
     <div class="w7-scale-bar" id="w7Scales">
       <div class="scale-pill on" onclick="setGalaxyScale(0)">
-        <b>1× · 对同学</b>
+        <b>一重 · 对同学</b>
         <span>互相尊重、主动帮助，营造友善校园氛围</span>
       </div>
       <div class="scale-pill" onclick="setGalaxyScale(1)">
-        <b>3× · 对集体</b>
+        <b>二重 · 对集体</b>
         <span>小组作业先定分工截止时间，主动认领难啃部分</span>
       </div>
       <div class="scale-pill" onclick="setGalaxyScale(2)">
-        <b>8× · 对班级</b>
+        <b>三重 · 对班级</b>
         <span>积极参与集体活动，缺人手时主动顶上</span>
       </div>
       <div class="scale-pill" onclick="setGalaxyScale(3)">
-        <b>20× · 对社会</b>
+        <b>四重 · 对社会</b>
         <span>参与志愿服务与公益实践，在奉献中提升责任意识</span>
       </div>
     </div>
 
     <div class="w7-foot">
       <p>个人修养不仅体现在独处时的自律，更体现在与他人相处时的责任与担当。</p>
-      <small>提示：移动指针可旋转星图视角 · 点击右侧 4 重尺度体验镜头拉远</small>
+      <small>移动指针可旋转星河视角 · 点击右侧四重尺度感受镜头拉远</small>
     </div>
   </section>
 
-  <!-- WORLD 08: 叁·慎言 (3D BULLET-TIME RUMOR STORM) -->
-  <section class="world" id="world-8" data-title="叁 · 慎言冻时">
+  <!-- WORLD 08: 叁·慎言 (INK CLOUD STORM & JADE TAIJI FREEZE) -->
+  <section class="world" id="world-8" data-title="叁 · 慎言冻时" data-seal="慎言">
     <div class="w8-head">
-      <div class="ch-whisper">CHAPTER 03 · 严于律己 · 慎言</div>
-      <h2 class="spatial-h2">网络空间，<br />不是修身克己的例外</h2>
-      <p class="spatial-p" id="w8Sub">热点传言与情绪弹幕呼啸而来——在点击转发之前，能否让时间停住一秒？</p>
+      <div class="ch-whisper">第三专题 · 严于律己 · 慎言</div>
+      <h2 class="spatial-h2 brush-in">墨云蔽目，<br />且以理性定风波</h2>
+      <p class="spatial-p" id="w8Sub">网络空间不是修身克己的例外。热点传言翻涌而来——转发之前，先让时间定格一秒。</p>
     </div>
 
     <div class="w8-btn-wrap">
-      <button class="cue-btn primary" id="btnFreezeStorm" onclick="toggleBulletTime()">❄ 冻结时间 · 开启理性核实</button>
-      <span style="font-size:12.5px;color:var(--ink-soft);max-width:340px;text-align:right;">
+      <button class="cue-btn primary" id="btnFreezeStorm" onclick="toggleBulletTime()">❄ 冻结风暴 · 释放青玉太极滤镜</button>
+      <span style="font-family:var(--font-kaiti);font-size:14.5px;color:var(--ink-soft);max-width:360px;text-align:right;">
         点赞前多思考，评论前先冷静，转发前核实信息；让理性约束表达，让文明成为网络习惯。
       </span>
     </div>
@@ -848,31 +853,31 @@
     </div>
   </section>
 
-  <!-- WORLD 09: 肆·知行合一 (3D PERSPECTIVE STEP CORRIDOR) -->
-  <section class="world" id="world-9" data-title="肆 · 知行长廊">
+  <!-- WORLD 09: 肆·知行合一 (3D INK ACADEMY ARCHWAY CORRIDOR) -->
+  <section class="world" id="world-9" data-title="肆 · 知行长廊" data-seal="知行">
     <div class="w9-head">
-      <div class="ch-whisper">CHAPTER 04 · 知行合一</div>
-      <h2 class="spatial-h2">修身贵在持恒，<br />克己重在践行</h2>
+      <div class="ch-whisper">第四专题 · 知行合一</div>
+      <h2 class="spatial-h2 brush-in">修身贵在持恒，<br />克己重在践行</h2>
       <p class="spatial-p">不求一蹴而就，但求持续进步；不止于心有所悟，更要落实于行。</p>
     </div>
 
     <div class="w9-stage-display">
-      <div class="w9-step-tag" id="w9Tag">STEP 01 · DAILY REFLECTION</div>
+      <div class="w9-step-tag" id="w9Tag">第壹步 · 每日自省</div>
       <div class="w9-step-title" id="w9Title">每日一省</div>
       <p class="w9-step-desc" id="w9Desc">晚上花 10 分钟回顾：今天哪件事没做好？定好明天三项重点，第二天照单执行。</p>
-      <button class="cue-btn primary" onclick="stepCorridor()">向前迈出一步 · 穿越长廊 →</button>
+      <button class="cue-btn primary" onclick="stepCorridor()">穿门而入 · 迈向下一阶 →</button>
     </div>
 
     <div class="w9-cadence" id="w9Cadence">
-      <div class="cadence-item on" onclick="setCorridorStep(0)">每日一省 · 10分钟复盘</div>
+      <div class="cadence-item on" onclick="setCorridorStep(0)">每日一省 · 十分钟复盘</div>
       <div class="cadence-item" onclick="setCorridorStep(1)">每周一改 · 盯紧一件事</div>
       <div class="cadence-item" onclick="setCorridorStep(2)">每月一行 · 志愿与实践</div>
       <div class="cadence-item" onclick="setCorridorStep(3)">长期坚持 · 修德自律慎言担当</div>
     </div>
   </section>
 
-  <!-- WORLD 10: 终章 · 归于静谧 -->
-  <section class="world" id="world-10" data-title="终章 · 青春寄语">
+  <!-- WORLD 10: 终章 · 巨墨「修」与红枫孤舟 -->
+  <section class="world" id="world-10" data-title="终章 · 青春寄语" data-seal="修远">
     <div class="w10-wrap">
       <div class="w10-realms">
         <div class="w10-r"><b>明德 · 以德立身</b><span>涵养品格，坚守诚信</span></div>
@@ -881,7 +886,7 @@
         <div class="w10-r"><b>担当 · 知行合一</b><span>服务集体，奉献社会</span></div>
       </div>
 
-      <div class="w10-poem">
+      <div class="w10-poem brush-in">
         修身于日常，克己于细微，担当于行动。<br />
         让修养内化于心，让自律外化于行，<br />
         让青春在实践中绽放光彩。
@@ -889,8 +894,8 @@
       <div class="w10-sub">在自省中完善品格 · 在自律中磨炼意志 · 在担当中实现价值</div>
 
       <div style="display:flex;gap:12px;">
-        <button class="cue-btn primary" onclick="replayIntro()">↺ 回到“最后一张无聊的幻灯片”</button>
-        <button class="cue-btn" onclick="toggleAtlas()">⊞ 任意跃迁</button>
+        <button class="cue-btn primary" onclick="replayIntro()">↺ 回到最初 · 重演撕页泼墨</button>
+        <button class="cue-btn" onclick="toggleAtlas()">⊞ 长卷目录</button>
       </div>
     </div>
   </section>
@@ -900,8 +905,8 @@
 <div id="atlasModal">
   <div style="display:flex;justify-content:space-between;align-items:center;">
     <div>
-      <div style="font-family:var(--font-mono);font-size:11px;color:#EFA28D;letter-spacing:0.18em;">SPATIAL WORLDS · 10 SCENES</div>
-      <h3 style="font-family:var(--font-serif);font-size:28px;margin-top:4px;">十幕空间目录</h3>
+      <div style="font-family:var(--font-seal);font-size:15px;color:#EFA28D;letter-spacing:0.2em;">十幕水墨长卷</div>
+      <h3 style="font-family:var(--font-calli);font-size:38px;font-weight:400;margin-top:4px;">长卷目录</h3>
     </div>
     <button class="cue-btn dark-cue" onclick="toggleAtlas()">关闭 [ESC]</button>
   </div>
@@ -910,55 +915,65 @@
 
 <script>
 /* ============================================================================
-   1. PROCEDURAL WEB AUDIO SYNTHESIZER (GUQIN / RIP / SNAP / SINGING BOWL)
+   1. PROCEDURAL GUQIN / STAMP / BRUSH / SINGING-BOWL AUDIO ENGINE
    ============================================================================ */
 const SFX = (() => {
   let ctx = null, on = true;
-  const penta = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  const penta = [196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
   function ensure() {
     if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
     if (ctx && ctx.state === 'suspended') ctx.resume();
   }
-  function pluck(idx = 3, vol = 0.11, dur = 1.0) {
+  function pluck(idx = 4, vol = 0.11, dur = 1.2) {
     if (!on) return; ensure(); if (!ctx) return;
     const t = ctx.currentTime;
     const f = penta[((idx % penta.length) + penta.length) % penta.length];
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
     const flt = ctx.createBiquadFilter(), g = ctx.createGain();
     o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t);
-    o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.005, t);
-    flt.type = 'lowpass'; flt.frequency.setValueAtTime(2200, t);
-    flt.frequency.exponentialRampToValueAtTime(320, t + dur);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.004, t);
+    flt.type = 'lowpass'; flt.frequency.setValueAtTime(2100, t);
+    flt.frequency.exponentialRampToValueAtTime(290, t + dur);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o1.connect(flt); o2.connect(flt); flt.connect(g); g.connect(ctx.destination);
     o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
   }
-  function thud() {
+  function stamp() {
     if (!on) return; ensure(); if (!ctx) return;
     const t = ctx.currentTime;
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
-    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.22);
+    o.type = 'sine'; o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+    g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+  }
+  function brushSwish() {
+    if (!on) return; ensure(); if (!ctx) return;
+    const t = ctx.currentTime, dur = 0.34;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(600, t); flt.frequency.exponentialRampToValueAtTime(1800, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(t);
   }
   function tearAndBloom() {
     if (!on) return; ensure(); if (!ctx) return;
-    const t = ctx.currentTime, dur = 0.62;
+    const t = ctx.currentTime, dur = 0.65;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) {
-      d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI) * (0.65 + 0.35 * Math.sin(i * 0.02));
-    }
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI) * (0.65 + 0.35 * Math.sin(i * 0.02));
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1000, t);
-    bp.frequency.exponentialRampToValueAtTime(3100, t + dur); bp.Q.value = 1.5;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(950, t); bp.frequency.exponentialRampToValueAtTime(3000, t + dur); bp.Q.value = 1.4;
     const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.24, t + 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.linearRampToValueAtTime(0.24, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(t);
-    setTimeout(() => { pluck(1, 0.12, 2.0); setTimeout(() => pluck(4, 0.1, 1.8), 100); setTimeout(() => pluck(6, 0.08, 2.0), 210); }, 250);
+    setTimeout(() => { pluck(0, 0.12, 2.2); setTimeout(() => pluck(4, 0.11, 2.0), 110); setTimeout(() => pluck(7, 0.09, 2.1), 220); }, 250);
   }
   function bowl() {
     if (!on) return; ensure(); if (!ctx) return;
@@ -967,112 +982,210 @@ const SFX = (() => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.07 / (idx + 1), t + 0.12);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 2.5);
+      g.gain.linearRampToValueAtTime(0.075 / (idx + 1), t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 2.7);
     });
   }
   return {
-    pluck, thud, tearAndBloom, bowl,
-    toggle() { on = !on; if (on) pluck(5, 0.09, 0.5); return on; }
+    pluck, stamp, brushSwish, tearAndBloom, bowl,
+    toggle() { on = !on; if (on) pluck(5, 0.09, 0.6); return on; }
   };
 })();
 
 /* ============================================================================
-   2. CORE ENGINE STATE & CAMERA/POINTER SMOOTHING
+   2. CORE ENGINE, POINTER BRUSH TRAIL, CLICK INK RIPPLES & DRIFTING PETALS
    ============================================================================ */
-const TOTAL = 10; // Worlds 1..10 (0 is boring facade)
-let cur = 0;
-let breaking = false;
+const TOTAL = 10;
+let cur = 0, breaking = false;
 const worldCanvas = document.getElementById('worldCanvas');
 const WCTX = worldCanvas.getContext('2d');
+const fxCanvas = document.getElementById('fxCanvas');
+const FCTX = fxCanvas.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
 
 const ptr = { x: W * 0.5, y: H * 0.5, tx: W * 0.5, ty: H * 0.5, nx: 0, ny: 0 };
-window.addEventListener('mousemove', e => { ptr.tx = e.clientX; ptr.ty = e.clientY; });
+const brushTrail = []; // Global calligraphic ink trail
+const inkRipples = []; // Click ink-wash blooms on Xuan paper
+let washTrans = null;  // Organic ink-wash transition between worlds
+
+// Persistent drifting crimson maple leaves for living ink scroll worlds
+const mapleLeaves = Array.from({ length: 24 }, () => ({
+  x: Math.random() * 1600, y: Math.random() * 900,
+  vx: -0.45 - Math.random() * 0.85, vy: 0.35 + Math.random() * 0.65,
+  rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.035,
+  size: 5 + Math.random() * 7, phase: Math.random() * Math.PI * 2
+}));
+
+window.addEventListener('mousemove', e => {
+  ptr.tx = e.clientX; ptr.ty = e.clientY;
+  if (cur > 0 && !breaking) {
+    const last = brushTrail[brushTrail.length - 1];
+    const speed = last ? Math.hypot(e.clientX - last.x, e.clientY - last.y) : 10;
+    const width = Math.max(1.2, Math.min(8.5, 9.5 - speed * 0.14));
+    brushTrail.push({ x: e.clientX, y: e.clientY, w: width, life: 1 });
+    if (brushTrail.length > 34) brushTrail.shift();
+  }
+});
+
+window.addEventListener('mousedown', e => {
+  if (cur > 0 && !breaking && e.target.tagName !== 'BUTTON') {
+    inkRipples.push({
+      x: e.clientX, y: e.clientY, r: 4, maxR: 85 + Math.random() * 55, life: 1,
+      lobes: Array.from({ length: 8 }, () => 0.82 + Math.random() * 0.36)
+    });
+  }
+});
 
 function resizeCanvas() {
   W = window.innerWidth; H = window.innerHeight;
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  worldCanvas.width = Math.floor(W * DPR);
-  worldCanvas.height = Math.floor(H * DPR);
+  worldCanvas.width = Math.floor(W * DPR); worldCanvas.height = Math.floor(H * DPR);
+  fxCanvas.width = Math.floor(W * DPR); fxCanvas.height = Math.floor(H * DPR);
   drawBoringSlideLandscape();
 }
 window.addEventListener('resize', resizeCanvas);
 
 /* ============================================================================
-   3. SHARED INK LANDSCAPE (BORING VS LIVING FULL-BLEED)
+   3. LIVING SONG-DYNASTY INK-WASH LANDSCAPE (CURVED PEAKS, MAPLE, MIST, BOAT)
    ============================================================================ */
 function renderInkHorizon(ctx, w, h, t, mx, my, alive) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   if (alive) {
-    sky.addColorStop(0, '#F5F0E6');
-    sky.addColorStop(0.65, '#ECE5D6');
-    sky.addColorStop(1, '#F4EFE6');
+    sky.addColorStop(0, '#F5F0E4');
+    sky.addColorStop(0.58, '#ECE4D3');
+    sky.addColorStop(1, '#F4EFE4');
   } else {
     sky.addColorStop(0, '#FAFAFA'); sky.addColorStop(1, '#FFFFFF');
   }
   ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
 
-  // Vermilion sun
-  const sx = w * 0.52 + mx * (alive ? 26 : 0);
-  const sy = h * 0.24 + my * (alive ? 14 : 0);
-  const sr = Math.min(w, h) * (alive ? 0.085 : 0.07);
-  const sg = ctx.createRadialGradient(sx, sy - sr * 0.15, sr * 0.08, sx, sy, sr * 1.25);
-  sg.addColorStop(0, 'rgba(218, 96, 62, 0.92)');
-  sg.addColorStop(0.62, 'rgba(226, 134, 96, 0.55)');
-  sg.addColorStop(1, 'rgba(226, 134, 96, 0)');
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr * 1.25, 0, Math.PI * 2); ctx.fill();
+  // Vermilion sun with ink-wash halo
+  const sx = w * 0.51 + mx * (alive ? 24 : 0);
+  const sy = h * 0.22 + my * (alive ? 12 : 0);
+  const sr = Math.min(w, h) * (alive ? 0.088 : 0.07);
+  const sg = ctx.createRadialGradient(sx, sy - sr * 0.15, sr * 0.06, sx, sy, sr * 1.35);
+  sg.addColorStop(0, 'rgba(196, 68, 42, 0.92)');
+  sg.addColorStop(0.58, 'rgba(218, 114, 78, 0.52)');
+  sg.addColorStop(1, 'rgba(218, 114, 78, 0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr * 1.35, 0, Math.PI * 2); ctx.fill();
 
-  function mtn(pts, fill, ox, oy) {
-    ctx.beginPath(); ctx.moveTo(pts[0][0] * w + ox, pts[0][1] * h + oy);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * w + ox, pts[i][1] * h + oy);
+  // Smooth curved wet-ink mountain ranges (quadratic splines for authentic shanshui silhouette)
+  function inkPeak(pts, fill, ox, oy) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * w + ox, pts[0][1] * h + oy);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const xc = ((pts[i][0] + pts[i + 1][0]) * 0.5) * w + ox;
+      const yc = ((pts[i][1] + pts[i + 1][1]) * 0.5) * h + oy;
+      ctx.quadraticCurveTo(pts[i][0] * w + ox, pts[i][1] * h + oy, xc, yc);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0] * w + ox, last[1] * h + oy);
     ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
   }
-  const gFar1 = ctx.createLinearGradient(0, h * 0.1, 0, h * 0.72);
-  gFar1.addColorStop(0, 'rgba(120,122,120,0.28)'); gFar1.addColorStop(1, 'rgba(244,239,230,0)');
-  mtn([[-0.06,0.72],[0.05,0.22],[0.18,0.34],[0.31,0.14],[0.46,0.44],[0.55,0.72]], gFar1, mx*(alive?16:0), my*(alive?8:0));
 
-  const gFar2 = ctx.createLinearGradient(0, h * 0.14, 0, h * 0.74);
-  gFar2.addColorStop(0, 'rgba(105,108,108,0.34)'); gFar2.addColorStop(1, 'rgba(244,239,230,0)');
-  mtn([[0.48,0.72],[0.64,0.40],[0.78,0.18],[0.91,0.32],[1.08,0.22],[1.08,0.74]], gFar2, mx*(alive?20:0), my*(alive?10:0));
+  // Far misty ranges
+  const g1 = ctx.createLinearGradient(0, h * 0.08, 0, h * 0.72);
+  g1.addColorStop(0, 'rgba(92, 95, 92, 0.30)'); g1.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  inkPeak([[-0.08,0.72],[0.06,0.22],[0.18,0.34],[0.30,0.12],[0.45,0.42],[0.56,0.72]], g1, mx*(alive?16:0), my*(alive?8:0));
 
-  const gNearR = ctx.createLinearGradient(0, h * 0.50, 0, h * 0.82);
-  gNearR.addColorStop(0, 'rgba(34,33,31,0.76)'); gNearR.addColorStop(1, 'rgba(244,239,230,0)');
-  mtn([[0.68,0.82],[0.77,0.58],[0.88,0.52],[1.06,0.45],[1.06,0.82]], gNearR, mx*(alive?42:0), my*(alive?18:0));
+  const g2 = ctx.createLinearGradient(0, h * 0.14, 0, h * 0.74);
+  g2.addColorStop(0, 'rgba(78, 82, 80, 0.36)'); g2.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  inkPeak([[0.46,0.74],[0.62,0.42],[0.78,0.16],[0.92,0.30],[1.08,0.20],[1.08,0.74]], g2, mx*(alive?22:0), my*(alive?10:0));
 
-  const gNearL = ctx.createLinearGradient(0, h * 0.56, 0, h * 0.82);
-  gNearL.addColorStop(0, 'rgba(42,41,39,0.56)'); gNearL.addColorStop(1, 'rgba(244,239,230,0)');
-  mtn([[-0.06,0.82],[-0.04,0.58],[0.10,0.68],[0.24,0.63],[0.36,0.78],[-0.06,0.84]], gNearL, mx*(alive?36:0), my*(alive?15:0));
+  // Near pine-soot ridges
+  const g3 = ctx.createLinearGradient(0, h * 0.48, 0, h * 0.82);
+  g3.addColorStop(0, 'rgba(26, 25, 23, 0.82)'); g3.addColorStop(0.75, 'rgba(46, 44, 40, 0.42)'); g3.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  inkPeak([[0.66,0.82],[0.76,0.56],[0.88,0.49],[1.06,0.43],[1.06,0.82]], g3, mx*(alive?44:0), my*(alive?18:0));
 
-  // Mist band
-  const mist = ctx.createLinearGradient(0, h * 0.70, 0, h * 0.84);
-  mist.addColorStop(0, 'rgba(244,239,230,0)');
-  mist.addColorStop(0.5, alive ? 'rgba(244,239,230,0.9)' : 'rgba(255,255,255,0.92)');
-  mist.addColorStop(1, 'rgba(244,239,230,0)');
-  ctx.fillStyle = mist; ctx.fillRect(0, h * 0.70, w, h * 0.14);
+  const g4 = ctx.createLinearGradient(0, h * 0.56, 0, h * 0.82);
+  g4.addColorStop(0, 'rgba(34, 32, 30, 0.62)'); g4.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  inkPeak([[-0.08,0.82],[-0.02,0.58],[0.10,0.67],[0.24,0.61],[0.36,0.78],[-0.08,0.84]], g4, mx*(alive?36:0), my*(alive?14:0));
 
-  // Lone ink boat (drifting freely)
-  const bx = w * (alive ? 0.64 : 0.25) + (alive ? Math.sin(t * 0.48) * 26 + mx * 24 : 0);
-  const by = h * (alive ? 0.83 : 0.85) + (alive ? Math.sin(t * 1.6) * 2.2 : 0);
-  ctx.fillStyle = 'rgba(28,27,25,0.82)'; ctx.strokeStyle = 'rgba(28,27,25,0.8)'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(bx - 34, by); ctx.quadraticCurveTo(bx, by + 9, bx + 36, by - 1);
-  ctx.lineTo(bx + 26, by + 5); ctx.quadraticCurveTo(bx, by + 11, bx - 25, by + 4); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.arc(bx + 5, by, 11, Math.PI, 0); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx - 15, by); ctx.lineTo(bx - 14, by - 14);
-  ctx.moveTo(bx - 14, by - 9); ctx.lineTo(bx - 1, by + 6); ctx.stroke();
+  // Ink-wash autumn maple trees on cliff
+  function drawMaple(cx, cy, s) {
+    const px = cx + mx * (alive ? 40 : 0), py = cy + my * (alive ? 16 : 0);
+    ctx.strokeStyle = 'rgba(32, 26, 22, 0.82)'; ctx.lineWidth = Math.max(1.2, 2.2 * s);
+    ctx.beginPath(); ctx.moveTo(px, py + 28 * s);
+    ctx.quadraticCurveTo(px - 4 * s, py + 6 * s, px - 18 * s, py - 10 * s);
+    ctx.moveTo(px, py + 22 * s);
+    ctx.quadraticCurveTo(px + 6 * s, py + 4 * s, px + 22 * s, py - 12 * s); ctx.stroke();
+    [[-18,-12,18],[0,-22,22],[20,-12,18],[-6,-2,15],[14,-2,15]].forEach(([dx, dy, r], k) => {
+      const sw = alive ? Math.sin(t * 1.5 + k) * 2.6 * s : 0;
+      const rg = ctx.createRadialGradient(px + dx * s + sw, py + dy * s, 1, px + dx * s + sw, py + dy * s, r * s);
+      rg.addColorStop(0, 'rgba(196, 68, 42, 0.62)'); rg.addColorStop(1, 'rgba(196, 68, 42, 0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(px + dx * s + sw, py + dy * s, r * s, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  drawMaple(w * 0.88, h * 0.45, Math.min(w, h) / 760);
+  drawMaple(w * 0.24, h * 0.62, Math.min(w, h) / 920);
 
-  // Birds gliding
-  ctx.strokeStyle = 'rgba(34,32,30,0.6)'; ctx.lineWidth = 1.3;
-  for (let i = 0; i < 11; i++) {
-    const ux = (0.14 + i * 0.075) % 0.92;
-    const uy = 0.17 + (i % 4) * 0.04;
-    const px = alive ? ((ux * w + t * (16 + (i % 3) * 7)) % (w + 80)) - 40 : ux * w;
+  // Drifting horizontal cloud mist ribbons
+  const mistShift = alive ? Math.sin(t * 0.28) * 60 : 0;
+  const mist = ctx.createLinearGradient(0, h * 0.68, 0, h * 0.84);
+  mist.addColorStop(0, 'rgba(244,239,228,0)');
+  mist.addColorStop(0.5, alive ? 'rgba(244,239,228,0.88)' : 'rgba(255,255,255,0.92)');
+  mist.addColorStop(1, 'rgba(244,239,228,0)');
+  ctx.fillStyle = mist; ctx.fillRect(0, h * 0.68, w, h * 0.16);
+
+  if (alive) {
+    ctx.fillStyle = 'rgba(244,239,228,0.5)';
+    for (let m = 0; m < 3; m++) {
+      ctx.beginPath();
+      ctx.ellipse(w * (0.25 + m * 0.3) + mistShift * (m % 2 ? 1 : -1), h * (0.52 + m * 0.09), w * 0.24, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Lone ink boat & gentle water ripples
+  const bx = w * (alive ? 0.63 : 0.25) + (alive ? Math.sin(t * 0.45) * 28 + mx * 24 : 0);
+  const by = h * (alive ? 0.82 : 0.85) + (alive ? Math.sin(t * 1.6) * 2.2 : 0);
+  ctx.fillStyle = 'rgba(24,23,21,0.86)'; ctx.strokeStyle = 'rgba(24,23,21,0.82)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(bx - 36, by); ctx.quadraticCurveTo(bx, by + 10, bx + 38, by - 1);
+  ctx.lineTo(bx + 27, by + 5); ctx.quadraticCurveTo(bx, by + 12, bx - 26, by + 4); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(bx + 6, by, 11, Math.PI, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx - 16, by); ctx.lineTo(bx - 15, by - 14);
+  ctx.moveTo(bx - 15, by - 9); ctx.lineTo(bx - 1, by + 6); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(30,28,25,0.2)'; ctx.lineWidth = 1;
+  for (let r = 0; r < 3; r++) {
+    const rw = 26 + r * 18 + (alive ? Math.sin(t * 2 + r) * 6 : 0);
+    ctx.beginPath(); ctx.moveTo(bx - rw, by + 11 + r * 5); ctx.lineTo(bx + rw, by + 11 + r * 5); ctx.stroke();
+  }
+
+  // Gliding ink birds
+  ctx.strokeStyle = 'rgba(28,26,24,0.68)'; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 12; i++) {
+    const ux = (0.12 + i * 0.072) % 0.94;
+    const uy = 0.16 + (i % 4) * 0.042;
+    const px = alive ? ((ux * w + t * (16 + (i % 3) * 8)) % (w + 80)) - 40 : ux * w;
     const py = uy * h + (alive ? Math.sin(t * 1.4 + i) * 8 : 0);
     const fl = alive ? Math.sin(t * 5.6 + i * 1.4) * 4.5 : 2.5;
     ctx.beginPath(); ctx.moveTo(px - 7, py - fl); ctx.quadraticCurveTo(px - 2, py - 3, px, py);
     ctx.quadraticCurveTo(px + 2, py - 3, px + 7, py - fl); ctx.stroke();
   }
+
+  // Drifting crimson maple leaves across living scroll
+  if (alive) drawDriftingLeaves(ctx, w, h, t);
+}
+
+function drawDriftingLeaves(ctx, w, h, t) {
+  mapleLeaves.forEach(lf => {
+    lf.x += lf.vx + Math.sin(t * 0.9 + lf.phase) * 0.35;
+    lf.y += lf.vy;
+    lf.rot += lf.vr;
+    if (lf.x < -20) lf.x = w + 20;
+    if (lf.y > h + 20) { lf.y = -20; lf.x = Math.random() * w; }
+    ctx.save(); ctx.translate(lf.x, lf.y); ctx.rotate(lf.rot);
+    ctx.fillStyle = 'rgba(188, 56, 36, 0.56)';
+    ctx.beginPath();
+    ctx.moveTo(0, -lf.size);
+    ctx.quadraticCurveTo(lf.size * 0.7, -lf.size * 0.2, lf.size * 0.5, lf.size * 0.6);
+    ctx.quadraticCurveTo(0, lf.size * 0.25, -lf.size * 0.5, lf.size * 0.6);
+    ctx.quadraticCurveTo(-lf.size * 0.7, -lf.size * 0.2, 0, -lf.size);
+    ctx.fill();
+    ctx.restore();
+  });
 }
 
 function drawBoringSlideLandscape() {
@@ -1087,35 +1200,29 @@ function drawBoringSlideLandscape() {
 }
 
 /* ============================================================================
-   4. WORLD 00 -> 01: GRAVITY COLLAPSE + PHYSICAL PAPER TEAR BREAKOUT!
+   4. WORLD 00 -> 01: GRAVITY COLLAPSE + PAPER TEAR + INK SPLASH BURST!
    ============================================================================ */
+let tearState = null;
 function runBreakout() {
   if (breaking || cur !== 0) return;
   breaking = true;
 
-  // Beat 1: Rigid boring PPT elements unhinge & tumble down with gravity!
   const f1 = document.getElementById('fall1');
   const f2 = document.getElementById('fall2');
   const trig = document.getElementById('pptTrigger');
   trig.style.opacity = '0'; trig.style.transition = 'opacity 0.2s';
-  SFX.thud();
+  SFX.stamp();
 
   f2.style.transition = 'transform 0.55s cubic-bezier(0.55, 0.05, 0.85, 0.25)';
-  f2.style.transform = 'translate3d(-30px, 240px, 0) rotate(-18deg)';
+  f2.style.transform = 'translate3d(-34px, 250px, 0) rotate(-18deg)';
   setTimeout(() => {
-    SFX.thud();
+    SFX.stamp();
     f1.style.transition = 'transform 0.58s cubic-bezier(0.55, 0.05, 0.85, 0.25)';
-    f1.style.transform = 'translate3d(24px, 310px, 0) rotate(11deg)';
+    f1.style.transform = 'translate3d(26px, 320px, 0) rotate(12deg)';
   }, 140);
 
-  // Beat 2: Jagged full-screen paper tear & curl!
   setTimeout(() => {
     SFX.tearAndBloom();
-    const fx = document.getElementById('fxCanvas');
-    const ctx = fx.getContext('2d');
-    fx.width = W * DPR; fx.height = H * DPR; fx.style.display = 'block';
-
-    // Snapshot of the boring shell right after elements fell
     const snap = document.createElement('canvas');
     snap.width = W * DPR; snap.height = H * DPR;
     const sc = snap.getContext('2d'); sc.scale(DPR, DPR);
@@ -1130,197 +1237,195 @@ function runBreakout() {
     for (let i = 0; i <= segs; i++) {
       pts.push([W * 0.5 + Math.sin(i * 0.85) * 22 + (Math.random() - 0.5) * 28, (i / segs) * H]);
     }
-    const shreds = Array.from({ length: 42 }, () => ({
-      x: W * 0.5 + (Math.random() - 0.5) * 34, y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 11, vy: (Math.random() - 0.5) * 6 + 2,
-      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.24,
-      w: 7 + Math.random() * 14, h: 2 + Math.random() * 5
+    // Ink splatters & crimson petals erupting from the tear seam!
+    const burst = Array.from({ length: 65 }, (_, i) => ({
+      x: W * 0.5 + (Math.random() - 0.5) * 32, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 8 + 1.5,
+      r: 3 + Math.random() * 9, isRed: i % 3 === 0, rot: Math.random() * 6
     }));
 
     document.body.classList.add('awakened');
-    goWorld(1, { silent: true });
+    goWorld(1, { silent: true, noWash: true });
 
-    const t0 = performance.now(), dur = 1220;
-    function step(now) {
-      const p = Math.min(1, (now - t0) / dur);
-      const spRaw = Math.max(0, (p - 0.14) / 0.86);
-      const sp = 1 - Math.pow(1 - spRaw, 3.2);
-      ctx.save(); ctx.scale(DPR, DPR); ctx.clearRect(0, 0, W, H);
-
-      // Left half peeling
-      ctx.save(); ctx.translate(-sp * W * 0.65, sp * 30); ctx.rotate(-sp * 0.19);
-      ctx.shadowColor = `rgba(0,0,0,${0.32 * (1 - sp * 0.6)})`; ctx.shadowBlur = 32; ctx.shadowOffsetX = 14;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(pts[0][0], 0);
-      pts.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(0, H); ctx.closePath(); ctx.clip();
-      ctx.drawImage(snap, 0, 0, W, H);
-      ctx.strokeStyle = '#FFFDF8'; ctx.lineWidth = 4;
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-      ctx.restore();
-
-      // Right half peeling
-      ctx.save(); ctx.translate(sp * W * 0.65, sp * 36); ctx.rotate(sp * 0.21);
-      ctx.shadowColor = `rgba(0,0,0,${0.32 * (1 - sp * 0.6)})`; ctx.shadowBlur = 32; ctx.shadowOffsetX = -14;
-      ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(pts[0][0], 0);
-      pts.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
-      ctx.drawImage(snap, 0, 0, W, H);
-      ctx.strokeStyle = '#FFFDF8'; ctx.lineWidth = 4;
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-      ctx.restore();
-
-      // Vermilion lightning seam
-      if (p < 0.28) {
-        const k = Math.floor((p / 0.28) * (pts.length - 1));
-        ctx.strokeStyle = '#C8442B'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i <= k; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
-      }
-      // Flying shreds
-      if (spRaw > 0.04) {
-        shreds.forEach(s => {
-          s.x += s.vx; s.y += s.vy; s.r += s.vr;
-          ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r);
-          ctx.fillStyle = `rgba(250,247,240,${Math.max(0, 1 - spRaw * 1.15)})`;
-          ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); ctx.restore();
-        });
-      }
-      ctx.restore();
-      if (p < 1) requestAnimationFrame(step);
-      else {
-        fx.style.display = 'none';
-        f1.style.transition = 'none'; f1.style.transform = '';
-        f2.style.transition = 'none'; f2.style.transform = '';
-        trig.style.opacity = '1';
-        breaking = false;
-      }
-    }
-    requestAnimationFrame(step);
+    tearState = { snap, pts, burst, t0: performance.now(), dur: 1300, f1, f2, trig };
   }, 540);
 }
 
 function replayIntro() {
   document.body.classList.remove('awakened', 'dark-world');
-  goWorld(0, { silent: true });
+  goWorld(0, { silent: true, noWash: true });
 }
 
 /* ============================================================================
-   5. SCENE-SPECIFIC INTERACTIVE STATES & GENERATIVE 3D RENDERERS
+   5. TEN BESPOKE INK-WASH & CALLIGRAPHY WORLDS
    ============================================================================ */
 
-// --- WORLD 02: 3D ORBITAL GYROSCOPE (修身 / 克己) ---
+// --- WORLD 02: WATER-INK TAIJI 3D VORTEX ---
 let orbFocus = 'both';
+const inkStreamParticles = Array.from({ length: 90 }, (_, i) => ({
+  angle: (i / 90) * Math.PI * 2,
+  ring: i % 2, // 0 = inner vermilion 修身, 1 = outer ink-jade 克己
+  offset: (Math.random() - 0.5) * 18,
+  size: 1.5 + Math.random() * 3.2
+}));
+
 function setOrbFocus(m) {
-  orbFocus = m; SFX.pluck(m === 'xiu' ? 3 : m === 'ke' ? 5 : 4, 0.09, 0.6);
+  orbFocus = m; SFX.pluck(m === 'xiu' ? 3 : m === 'ke' ? 5 : 4, 0.09, 0.7);
   ['Both', 'Xiu', 'Ke'].forEach(k => document.getElementById('orb' + k).classList.toggle('primary', k.toLowerCase() === m));
   document.getElementById('annotXiu').style.opacity = m === 'ke' ? 0.25 : 1;
   document.getElementById('annotKe').style.opacity = m === 'xiu' ? 0.25 : 1;
 }
 
 function drawWorld2(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
   const cx = W * 0.5, cy = H * 0.54;
-  const rxOut = Math.min(W * 0.32, 390), ryOut = rxOut * 0.37;
+  const rxOut = Math.min(W * 0.33, 400), ryOut = rxOut * 0.37;
   const rxIn = rxOut * 0.56, ryIn = rxIn * 0.46;
   const tilt = ptr.ny * 0.14;
 
-  // Faint architectural meridian lines
-  ctx.strokeStyle = 'rgba(22,21,19,0.06)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  // Faint calligraphic ink ring wash behind center
+  const bgWash = ctx.createRadialGradient(cx, cy, 20, cx, cy, rxOut * 0.9);
+  bgWash.addColorStop(0, 'rgba(23, 22, 20, 0.06)'); bgWash.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  ctx.fillStyle = bgWash; ctx.beginPath(); ctx.arc(cx, cy, rxOut * 0.9, 0, Math.PI * 2); ctx.fill();
 
-  function drawTiltedRing(rx, ry, rot, color, alpha, dashed, nodes, speed) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color; ctx.lineWidth = 1.8;
-    if (dashed) ctx.setLineDash([7, 7]);
+  // Flowing ink particles along both 3D rings
+  inkStreamParticles.forEach(p => {
+    const isIn = p.ring === 0;
+    const rx = isIn ? rxIn : rxOut, ry = isIn ? ryIn : ryOut;
+    const rot = isIn ? (0.28 - tilt) : (-0.22 + tilt);
+    const a = p.angle + t * (isIn ? -0.62 : 0.4);
+    const lx = Math.cos(a) * (rx + p.offset), ly = Math.sin(a) * (ry + p.offset * 0.4);
+    const x = cx + lx * Math.cos(rot) - ly * Math.sin(rot);
+    const y = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
+    const alpha = isIn ? (orbFocus === 'ke' ? 0.12 : 0.45) : (orbFocus === 'xiu' ? 0.12 : 0.42);
+    ctx.fillStyle = isIn ? `rgba(184, 53, 34, ${alpha})` : `rgba(40, 94, 80, ${alpha})`;
+    ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill();
+  });
+
+  function drawRing(rx, ry, rot, color, alpha, dashed, nodes, speed) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color; ctx.lineWidth = 2.1;
+    if (dashed) ctx.setLineDash([8, 6]);
     ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-
     nodes.forEach((label, i) => {
       const a = t * speed + (i * Math.PI * 2) / nodes.length;
       const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
-      const depth = (Math.sin(a) + 1) * 0.5; // 0 back, 1 front
-      const rad = 21 + depth * 9;
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FAF6EE';
-      ctx.font = `600 ${Math.round(11 + depth * 2.5)}px "Noto Serif SC", serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, x, y);
+      const depth = (Math.sin(a) + 1) * 0.5;
+      const rad = 22 + depth * 9;
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FAF5EA';
+      ctx.font = `${Math.round(14 + depth * 4)}px "STXingkai", "华文行楷", "STKaiti", serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, y);
     });
     ctx.restore();
   }
 
-  drawTiltedRing(rxOut, ryOut, -0.22 + tilt, '#2A6858', orbFocus === 'xiu' ? 0.2 : 0.95, true, ['克欲', '戒惰', '守底线', '化行动'], 0.38);
-  drawTiltedRing(rxIn, ryIn, 0.28 - tilt, '#C8442B', orbFocus === 'ke' ? 0.2 : 0.96, false, ['立德', '三省', '诚信'], -0.58);
+  drawRing(rxOut, ryOut, -0.22 + tilt, '#285E50', orbFocus === 'xiu' ? 0.2 : 0.96, true, ['克欲', '戒惰', '守底线', '化行动'], 0.38);
+  drawRing(rxIn, ryIn, 0.28 - tilt, '#B83522', orbFocus === 'ke' ? 0.2 : 0.98, false, ['立德', '三省', '诚信'], -0.58);
 
-  // Pulsing central core
-  const pulse = 38 + Math.sin(t * 2.4) * 3;
-  ctx.fillStyle = '#161513'; ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#F4EFE6'; ctx.font = '700 16px "Noto Serif SC", serif';
+  // Breathing ink Taiji core
+  const rC = 42 + Math.sin(t * 2.2) * 3;
+  ctx.fillStyle = '#171614'; ctx.beginPath(); ctx.arc(cx, cy, rC, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(184, 53, 34, 0.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, rC + 8, t, t + Math.PI * 1.4); ctx.stroke();
+  ctx.fillStyle = '#F4EFE4'; ctx.font = '24px "STXingkai", "华文行楷", "STKaiti", serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(orbFocus === 'xiu' ? '修身' : orbFocus === 'ke' ? '克己' : '修身克己', cx, cy);
 }
 
-// --- WORLD 03: CHOICE VECTOR FIELD (明德) ---
-let mingdeIdx = 0;
-const mingdeColors = ['#C8442B', '#C4934E', '#2A6858', '#3B5B82'];
+// --- WORLD 03: INK PLUM BRANCHES & BLOOMING CRIMSON BLOSSOMS (明德) ---
+let mingdeIdx = 0, branchGrow = 0;
 const mingdeNames = ['诚信', '责任', '友善', '奉献'];
+const blossomPetals = [];
 function setMingde(i) {
-  mingdeIdx = i; SFX.pluck(2 + i, 0.09, 0.65);
+  mingdeIdx = i; SFX.pluck(2 + i, 0.1, 0.85);
   document.querySelectorAll('#w3Selector .w3-node').forEach((n, k) => n.classList.toggle('on', k === i));
+  // Burst drifting plum petals from the newly selected branch tip!
+  const targets = [-0.155, -0.052, 0.052, 0.155];
+  const bx = W * 0.65, by = H * (0.5 + targets[i]);
+  for (let p = 0; p < 16; p++) {
+    blossomPetals.push({
+      x: bx + (Math.random() - 0.5) * 40, y: by + (Math.random() - 0.5) * 40,
+      vx: -0.8 - Math.random() * 1.6, vy: 0.4 + Math.random() * 1.3,
+      r: 3.5 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.06, life: 1
+    });
+  }
 }
 
 function drawWorld3(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
-  const ox = W * 0.08, oy = H * 0.54;
-  // 70 fine background trajectories showing diverging choices
-  for (let i = 0; i < 64; i++) {
-    const u = (i / 63) - 0.5;
-    const spread = u * 1.15 + ptr.ny * 0.14;
-    ctx.strokeStyle = 'rgba(22,21,19,0.065)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(ox, oy);
-    const c1x = W * 0.32, c1y = oy + spread * H * 0.12;
-    const ex = W * 0.72, ey = oy + spread * H * 0.76 + Math.sin(t + i * 0.3) * 6;
-    ctx.quadraticCurveTo(c1x, c1y, ex, ey); ctx.stroke();
-  }
-  // 4 illuminated moral arcs aligned cleanly with right-side selector rows
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
+  branchGrow = Math.min(1, branchGrow + 0.025);
+  const ox = W * 0.06, oy = H * 0.62;
   const targets = [-0.155, -0.052, 0.052, 0.155];
+
+  // Sturdy calligraphic ink trunk sweeping from lower-left
+  ctx.strokeStyle = '#1E1C19'; ctx.lineCap = 'round';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(ox - 20, oy + 40);
+  ctx.quadraticCurveTo(W * 0.16, oy - 12, W * 0.25, H * 0.53); ctx.stroke();
+
+  // 4 calligraphic ink branches reaching to the 4 virtues
   targets.forEach((off, idx) => {
     const active = idx === mingdeIdx;
-    const ex = W * 0.66, ey = H * (0.5 + off);
-    const c1x = W * 0.34, c1y = oy + off * H * 0.15;
-    ctx.strokeStyle = active ? mingdeColors[idx] : 'rgba(22,21,19,0.22)';
-    ctx.lineWidth = active ? 3.8 : 1.4;
-    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(c1x, c1y, ex, ey); ctx.stroke();
+    const sx = W * 0.24, sy = H * 0.53;
+    const ex = W * 0.65, ey = H * (0.5 + off);
+    const mx1 = W * 0.39, my1 = sy + off * H * 0.42 + Math.sin(idx * 2.1) * 18;
+    const mx2 = W * 0.53, my2 = ey - Math.sin(idx * 1.7) * 16;
 
-    // Flowing light bead along active trajectory
-    if (active) {
-      const s = (t * 0.55) % 1;
-      const bx = (1 - s) * (1 - s) * ox + 2 * (1 - s) * s * c1x + s * s * ex;
-      const by = (1 - s) * (1 - s) * oy + 2 * (1 - s) * s * c1y + s * s * ey;
-      ctx.fillStyle = mingdeColors[idx];
-      ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = mingdeColors[idx] + '28';
-      ctx.beginPath(); ctx.arc(ex, ey, 36 + Math.sin(t * 3) * 5, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = active ? mingdeColors[idx] : '#F4EFE6';
-    ctx.strokeStyle = active ? mingdeColors[idx] : 'rgba(22,21,19,0.35)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(ex, ey, active ? 22 : 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = active ? '#FFFDF8' : '#3A3630';
-    ctx.font = `700 ${active ? 15 : 11}px "Noto Serif SC", serif`;
+    // Main branch
+    ctx.strokeStyle = active ? '#171614' : 'rgba(23, 22, 20, 0.28)';
+    ctx.lineWidth = active ? 5.2 : 2.6;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(mx1, my1, mx2, my2, ex, ey); ctx.stroke();
+
+    // Fine ink twig growing cleanly from exact Bezier point u = 0.52 on the parent branch
+    const u = 0.52, mu = 1 - u;
+    const twigX = mu*mu*mu*sx + 3*mu*mu*u*mx1 + 3*mu*u*u*mx2 + u*u*u*ex;
+    const twigY = mu*mu*mu*sy + 3*mu*mu*u*my1 + 3*mu*u*u*my2 + u*u*u*ey;
+    ctx.lineWidth = active ? 2.4 : 1.2;
+    ctx.beginPath(); ctx.moveTo(twigX, twigY);
+    ctx.quadraticCurveTo(twigX + 26, twigY - 26, twigX + 52, twigY - 36); ctx.stroke();
+
+    // Blooming crimson plum blossoms along active branch!
+    const bloomSpots = active
+      ? [[ex, ey, 1.3], [ex - 36, ey - 10, 0.85], [ex - 16, ey + 24, 0.78], [twigX + 52, twigY - 36, 0.75]]
+      : [[ex, ey, 0.75]];
+
+    bloomSpots.forEach(([bx, by, bs], bIdx) => {
+      const pulse = active ? 1 + Math.sin(t * 2.6 + bIdx) * 0.07 : 1;
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2 + t * (active ? 0.15 : 0);
+        ctx.fillStyle = active ? 'rgba(184, 53, 34, 0.85)' : 'rgba(184, 53, 34, 0.25)';
+        ctx.beginPath();
+        ctx.arc(bx + Math.cos(a) * 11 * bs * pulse, by + Math.sin(a) * 11 * bs * pulse, 8 * bs * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = active ? '#F5D68E' : '#E7D5B0';
+      ctx.beginPath(); ctx.arc(bx, by, 3.8 * bs, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Calligraphic virtue label right beside blossom tip
+    ctx.fillStyle = active ? '#B83522' : 'rgba(23, 22, 20, 0.45)';
+    ctx.font = `${active ? 30 : 20}px "STXingkai", "华文行楷", serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(mingdeNames[idx], ex, ey);
+    ctx.fillText(mingdeNames[idx], ex, ey - (active ? 38 : 24));
   });
 
-  // Origin node: 每一次选择
-  ctx.fillStyle = '#161513'; ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#706A5E'; ctx.font = '12px "Noto Sans SC", sans-serif';
-  ctx.textAlign = 'left'; ctx.fillText('起点 · 每一次选择', ox - 4, oy + 28);
+  // Update & draw falling plum petals
+  for (let i = blossomPetals.length - 1; i >= 0; i--) {
+    const pt = blossomPetals[i];
+    pt.x += pt.vx; pt.y += pt.vy; pt.rot += pt.vr; pt.life -= 0.008;
+    if (pt.life <= 0) { blossomPetals.splice(i, 1); continue; }
+    ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+    ctx.fillStyle = `rgba(196, 62, 42, ${pt.life * 0.85})`;
+    ctx.beginPath(); ctx.ellipse(0, 0, pt.r, pt.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
 }
 
-// --- WORLD 04: PITCH-BLACK VOLUMETRIC LANTERN (慎独) ---
+// --- WORLD 04: FLICKERING CANDLE FLAME & RISING INK SMOKE (慎独) ---
 let darkUnsupervised = false;
+const smokePuffs = [];
 function toggleDarkWatch() {
   darkUnsupervised = !darkUnsupervised;
   SFX.bowl();
@@ -1329,244 +1434,306 @@ function toggleDarkWatch() {
 }
 
 function drawWorld4(ctx, t) {
-  ctx.fillStyle = '#0A0A09'; ctx.fillRect(0, 0, W, H);
-  // Subtle exterior top spotlight when supervised
+  ctx.fillStyle = '#090908'; ctx.fillRect(0, 0, W, H);
   if (!darkUnsupervised) {
-    const ext = ctx.createRadialGradient(W * 0.5, 0, 20, W * 0.5, H * 0.28, H * 0.75);
-    ext.addColorStop(0, 'rgba(246, 238, 222, 0.16)');
-    ext.addColorStop(1, 'rgba(10, 10, 9, 0)');
+    const ext = ctx.createRadialGradient(W * 0.5, 0, 20, W * 0.5, H * 0.28, H * 0.72);
+    ext.addColorStop(0, 'rgba(246, 238, 222, 0.16)'); ext.addColorStop(1, 'rgba(9, 9, 8, 0)');
     ctx.fillStyle = ext; ctx.fillRect(0, 0, W, H);
   }
-  // Volumetric cursor lantern beam
-  const beamR = darkUnsupervised ? 280 : 340;
-  const bm = ctx.createRadialGradient(ptr.x, ptr.y, 8, ptr.x, ptr.y, beamR);
-  bm.addColorStop(0, darkUnsupervised ? 'rgba(232, 104, 68, 0.28)' : 'rgba(242, 202, 146, 0.22)');
-  bm.addColorStop(0.5, 'rgba(200, 68, 43, 0.08)');
-  bm.addColorStop(1, 'rgba(10, 10, 9, 0)');
+
+  // Flickering cursor candlelight
+  const flick = Math.sin(t * 14) * 5 + Math.cos(t * 23) * 3;
+  const beamR = (darkUnsupervised ? 280 : 350) + flick * 3;
+  const bm = ctx.createRadialGradient(ptr.x, ptr.y, 6, ptr.x, ptr.y, beamR);
+  bm.addColorStop(0, 'rgba(255, 198, 128, 0.34)');
+  bm.addColorStop(0.45, 'rgba(200, 74, 42, 0.12)');
+  bm.addColorStop(1, 'rgba(9, 9, 8, 0)');
   ctx.fillStyle = bm; ctx.fillRect(0, 0, W, H);
 
-  // Giant carved dark calligraphy revealed by proximity to lantern
-  const dCenter = Math.hypot(ptr.x - W * 0.5, ptr.y - H * 0.46);
-  const reveal = Math.max(darkUnsupervised ? 0.16 : 0.08, 0.48 - dCenter / 680);
-  ctx.fillStyle = `rgba(242, 236, 225, ${reveal})`;
-  ctx.font = `700 ${Math.min(W * 0.22, 260)}px "Noto Serif SC", serif`;
+  // Rising incense smoke curls from center ember
+  if (Math.random() < 0.28) {
+    smokePuffs.push({ x: W * 0.5 + (Math.random() - 0.5) * 14, y: H * 0.44, vx: (Math.random() - 0.5) * 0.4, vy: -0.7 - Math.random() * 0.6, r: 10, life: 1 });
+  }
+  for (let i = smokePuffs.length - 1; i >= 0; i--) {
+    const s = smokePuffs[i];
+    s.x += s.vx + Math.sin(t * 2 + i) * 0.35; s.y += s.vy; s.r += 0.32; s.life -= 0.009;
+    if (s.life <= 0) { smokePuffs.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(210, 200, 185, ${s.life * 0.08})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Giant carved calligraphy "慎独" revealed by candle
+  const dC = Math.hypot(ptr.x - W * 0.5, ptr.y - H * 0.46);
+  const rev = Math.max(darkUnsupervised ? 0.18 : 0.09, 0.52 - dC / 660);
+  ctx.fillStyle = `rgba(242, 236, 224, ${rev})`;
+  ctx.font = `${Math.min(W * 0.24, 290)}px "STXingkai", "华文行楷", serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('慎独', W * 0.5, H * 0.46);
 
-  // Inner unwavering heart ember at exact center
-  const er = (darkUnsupervised ? 34 : 24) + Math.sin(t * 2.6) * 3;
-  const eg = ctx.createRadialGradient(W * 0.5, H * 0.46, 4, W * 0.5, H * 0.46, er * 3.8);
-  eg.addColorStop(0, darkUnsupervised ? 'rgba(255, 148, 104, 0.95)' : 'rgba(218, 96, 62, 0.7)');
-  eg.addColorStop(0.4, darkUnsupervised ? 'rgba(200, 68, 43, 0.45)' : 'rgba(200, 68, 43, 0.18)');
-  eg.addColorStop(1, 'rgba(10, 10, 9, 0)');
-  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.46, er * 3.8, 0, Math.PI * 2); ctx.fill();
+  // Inner unwavering crimson heart flame
+  const er = (darkUnsupervised ? 36 : 24) + Math.sin(t * 3.1) * 3;
+  const eg = ctx.createRadialGradient(W * 0.5, H * 0.46, 3, W * 0.5, H * 0.46, er * 4);
+  eg.addColorStop(0, darkUnsupervised ? 'rgba(255, 168, 114, 0.96)' : 'rgba(218, 96, 62, 0.72)');
+  eg.addColorStop(0.4, darkUnsupervised ? 'rgba(184, 53, 34, 0.48)' : 'rgba(184, 53, 34, 0.2)');
+  eg.addColorStop(1, 'rgba(9, 9, 8, 0)');
+  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.46, er * 4, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = '#FFF9F0'; ctx.font = '700 20px "Noto Serif SC", serif';
+  ctx.fillStyle = '#FFF9F0'; ctx.font = '26px "STXingkai", "华文行楷", serif';
   ctx.fillText('心', W * 0.5, H * 0.46);
-  ctx.fillStyle = 'rgba(242,236,225,0.6)'; ctx.font = '12px "Noto Sans SC", sans-serif';
-  ctx.fillText(darkUnsupervised ? '外灯已熄 · 内心之光愈发明亮' : '移动指针如提灯照夜', W * 0.5, H * 0.46 + 52);
+  ctx.fillStyle = 'rgba(242,236,224,0.68)'; ctx.font = '15px "STKaiti", "华文楷体", serif';
+  ctx.fillText(darkUnsupervised ? '外灯已熄 · 内心之光愈发明亮' : '移动指针如执烛照暗室', W * 0.5, H * 0.46 + 56);
 }
 
-// --- WORLD 05: BREAKOUT CHART + PROCRATINATION ANCHOR (律己 — HOMAGE TO REAL CHART & ANCHOR) ---
+// --- WORLD 05: FEIBAI CALLIGRAPHY BREAKOUT + INK SPLATTER (律己) ---
 let anchorSnapped = false, snapAnim = 0;
+const inkSplatters = [];
 function toggleAnchorSnap() {
   anchorSnapped = !anchorSnapped;
-  if (anchorSnapped) { SFX.thud(); setTimeout(() => SFX.pluck(6, 0.12, 1.4), 120); }
-  else SFX.pluck(1, 0.09, 0.7);
+  if (anchorSnapped) {
+    SFX.stamp(); SFX.brushSwish();
+    setTimeout(() => SFX.pluck(6, 0.12, 1.5), 110);
+    // Spawn energetic ink splatter droplets that settle onto the paper along the breakout tip!
+    const bx = W * 0.07, by = H * 0.45, bw = W * 0.43, bh = H * 0.33;
+    const rx = bw + W * 0.08, ry = bh + H * 0.16;
+    for (let i = 0; i < 42; i++) {
+      const u = 0.55 + Math.random() * 0.5;
+      inkSplatters.push({
+        x: bx + u * rx + (Math.random() - 0.5) * 44,
+        y: by + bh - Math.pow(Math.min(1.06, u), 1.55) * ry + (Math.random() - 0.5) * 44,
+        vx: (Math.random() - 0.25) * 4.5, vy: (Math.random() - 0.65) * 4.5,
+        r: 1.6 + Math.random() * 5.8, isRed: i % 5 === 0, life: 1, settled: i < 22
+      });
+    }
+  } else {
+    inkSplatters.length = 0;
+    SFX.pluck(1, 0.09, 0.7);
+  }
   document.getElementById('btnSnapAnchor').textContent = anchorSnapped
-    ? '↺ 重新系上拖延之锚' : '⚡ 斩断拖延之锚 · 启动 14 天倒排';
+    ? '↺ 重新系上拖延之锚' : '⚡ 斩断拖延之锚 · 挥墨冲破边框';
   document.getElementById('w5Title').innerHTML = anchorSnapped
-    ? '锚链已断，<br />复利曲线冲破平庸边框！' : '被拖延之锚拽住的船，<br />如何冲破边框？';
+    ? '锚链已断，<br />浓墨破框冲云霄！' : '被拖延之锚拽住的舟，<br />如何挥墨破框？';
 }
 
 function drawWorld5(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
-  snapAnim += ((anchorSnapped ? 1 : 0) - snapAnim) * 0.06;
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
+  snapAnim += ((anchorSnapped ? 1 : 0) - snapAnim) * 0.065;
 
-  // Small restrained "boring chart box" on bottom-left that gets SMASHED THROUGH!
-  const bx = W * 0.07, by = H * 0.44, bw = W * 0.44, bh = H * 0.34;
-  ctx.strokeStyle = 'rgba(22,21,19,0.22)'; ctx.lineWidth = 1.2;
+  const bx = W * 0.07, by = H * 0.45, bw = W * 0.43, bh = H * 0.33;
+  ctx.strokeStyle = 'rgba(23,22,20,0.24)'; ctx.lineWidth = 1.2;
   ctx.strokeRect(bx, by, bw, bh);
-  ctx.fillStyle = 'rgba(22,21,19,0.45)'; ctx.font = '11px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left'; ctx.fillText('14-DAY EXAM HORIZON (D1 -> D14)', bx + 10, by + 18);
+  ctx.fillStyle = 'rgba(23,22,20,0.5)'; ctx.font = '13px "STKaiti", "华文楷体", serif';
+  ctx.textAlign = 'left'; ctx.fillText('考前十四日 · 拖延与自律对比框', bx + 12, by + 20);
 
-  // Subtle horizontal sea waves on lower half
-  ctx.strokeStyle = 'rgba(42,104,88,0.16)'; ctx.lineWidth = 1.4;
+  // Rolling ink waves
+  ctx.strokeStyle = 'rgba(40,94,80,0.18)'; ctx.lineWidth = 1.4;
   for (let wv = 0; wv < 4; wv++) {
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 12) {
-      const y = H * (0.68 + wv * 0.04) + Math.sin(x * 0.012 + t * 2 + wv) * 6;
+    for (let x = 0; x <= W; x += 10) {
+      const y = H * (0.68 + wv * 0.038) + Math.sin(x * 0.012 + t * 2 + wv) * 6;
       x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
 
-  // Boat + iron Anchor metaphor on right-lower sea
-  const boatX = W * 0.74, boatY = H * (0.64 - snapAnim * 0.14) + Math.sin(t * 2.2) * 4;
-  const anchorY = H * 0.79 + snapAnim * 44;
-  // Chain (breaks in half when snapped!)
-  ctx.strokeStyle = snapAnim > 0.3 ? 'rgba(200,68,43,0.4)' : 'rgba(22,21,19,0.65)';
+  // Boat + Procrastination Anchor (kept cleanly above the bottom 4 points)
+  const boatX = W * 0.67, boatY = H * (0.60 - snapAnim * 0.12) + Math.sin(t * 2.2) * 4;
+  const anchorY = H * 0.71 + snapAnim * 22;
+  ctx.strokeStyle = snapAnim > 0.3 ? 'rgba(184,53,34,0.45)' : 'rgba(23,22,20,0.68)';
   ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
-  if (snapAnim < 0.25) {
-    ctx.beginPath(); ctx.moveTo(boatX, boatY + 8); ctx.lineTo(boatX, anchorY); ctx.stroke();
-  } else {
-    ctx.beginPath(); ctx.moveTo(boatX, boatY + 8); ctx.lineTo(boatX - 8, boatY + 34); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  // Anchor block
-  ctx.fillStyle = `rgba(22,21,19,${1 - snapAnim * 0.65})`;
-  ctx.fillRect(boatX - 28, anchorY, 56, 22);
-  ctx.fillStyle = '#F4EFE6'; ctx.font = '11px "Noto Sans SC", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('拖延之锚', boatX, anchorY + 14);
-  // Boat silhouette
-  ctx.fillStyle = '#161513';
-  ctx.beginPath(); ctx.moveTo(boatX - 36, boatY); ctx.quadraticCurveTo(boatX, boatY + 12, boatX + 38, boatY - 2);
-  ctx.lineTo(boatX + 26, boatY + 8); ctx.quadraticCurveTo(boatX, boatY + 15, boatX - 26, boatY + 6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(boatX, boatY + 8);
+  ctx.lineTo(snapAnim < 0.25 ? boatX : boatX - 9, snapAnim < 0.25 ? anchorY : boatY + 32);
+  ctx.stroke(); ctx.setLineDash([]);
 
-  // Cramming curve (trapped inside box, flat then panicked spike)
-  ctx.strokeStyle = 'rgba(200,68,43,0.5)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+  ctx.fillStyle = `rgba(23,22,20,${1 - snapAnim * 0.62})`;
+  ctx.fillRect(boatX - 34, anchorY, 68, 24);
+  ctx.fillStyle = '#F4EFE4'; ctx.font = '13px "STKaiti", "华文楷体", serif'; ctx.textAlign = 'center';
+  ctx.fillText('拖延之锚', boatX, anchorY + 16);
+
+  ctx.fillStyle = '#171614';
+  ctx.beginPath(); ctx.moveTo(boatX - 38, boatY); ctx.quadraticCurveTo(boatX, boatY + 12, boatX + 40, boatY - 2);
+  ctx.lineTo(boatX + 27, boatY + 8); ctx.quadraticCurveTo(boatX, boatY + 15, boatX - 27, boatY + 6); ctx.closePath(); ctx.fill();
+
+  // Trapped red dashed cramming line
+  ctx.strokeStyle = 'rgba(184,53,34,0.48)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
   ctx.beginPath();
   for (let i = 0; i <= 40; i++) {
     const u = i / 40;
-    const v = u < 0.78 ? 0.08 + u * 0.08 : 0.14 + Math.pow((u - 0.78) / 0.22, 2) * 0.55;
+    const v = u < 0.78 ? 0.08 + u * 0.08 : 0.14 + Math.pow((u - 0.78) / 0.22, 2) * 0.56;
     const x = bx + u * bw, y = by + bh - v * bh;
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke(); ctx.setLineDash([]);
 
-  // THE REAL BREAKOUT COMPOUNDING CURVE — smashes out the top-right of the box into clear open sky!
-  const reachX = bw + snapAnim * (W * 0.15);
-  const reachY = bh + snapAnim * (H * 0.21);
-  ctx.strokeStyle = snapAnim > 0.3 ? '#2A6858' : '#C8442B';
-  ctx.lineWidth = 3.8;
-  ctx.beginPath();
-  let tipX = bx, tipY = by + bh;
-  for (let i = 0; i <= 60; i++) {
+  // VARIABLE-WIDTH CALLIGRAPHIC FEIBAI INK STROKE breaking into clean center-right sky!
+  const reachX = bw + snapAnim * (W * 0.08);
+  const reachY = bh + snapAnim * (H * 0.16);
+  let px = bx, py = by + bh, tipX = bx, tipY = by + bh;
+  for (let i = 1; i <= 60; i++) {
     const u = i / 60;
     const x = bx + u * reachX;
     const v = 0.08 + Math.pow(u, 1.55) * (0.42 + snapAnim * 0.56);
     const y = by + bh - v * reachY;
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    ctx.strokeStyle = snapAnim > 0.3 ? '#1B3E35' : '#B83522';
+    ctx.lineWidth = Math.max(2, (1 - u * 0.65) * (snapAnim > 0.3 ? 11.5 : 5));
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    // Authentic feibai (flying-white dry bristle streaks) on breakout acceleration
+    if (snapAnim > 0.35 && u > 0.48) {
+      ctx.strokeStyle = 'rgba(244, 239, 228, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(px - 2, py + 2); ctx.lineTo(x - 2, y + 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(27, 62, 53, 0.35)';
+      ctx.beginPath(); ctx.moveTo(px + 4, py - 5); ctx.lineTo(x + 4, y - 5); ctx.stroke();
+    }
+    px = x; py = y;
     if (i === 60) { tipX = x; tipY = y; }
   }
-  ctx.stroke();
 
-  // Glowing breakout tip
-  ctx.fillStyle = snapAnim > 0.3 ? '#2A6858' : '#C8442B';
-  ctx.beginPath(); ctx.arc(tipX, tipY, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.font = '700 13.5px "Noto Sans SC", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(snapAnim > 0.4 ? '每日三项重点 · 复利冲破边框 ↗' : '临时抱佛脚 · 困于拖延', tipX, tipY - 16);
+  // Ink splatters flying & settling permanently on paper while snapped
+  for (let i = inkSplatters.length - 1; i >= 0; i--) {
+    const s = inkSplatters[i];
+    s.x += s.vx; s.y += s.vy; s.vx *= 0.90; s.vy *= 0.90;
+    if (!s.settled) s.life -= 0.012;
+    else s.life = Math.max(0.58, s.life - 0.008);
+    if (s.life <= 0) { inkSplatters.splice(i, 1); continue; }
+    ctx.fillStyle = s.isRed ? `rgba(184, 53, 34, ${s.life * 0.85})` : `rgba(23, 22, 20, ${s.life * 0.72})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = snapAnim > 0.3 ? '#285E50' : '#B83522';
+  ctx.font = '21px "STXingkai", "华文行楷", serif'; ctx.textAlign = 'center';
+  ctx.fillText(snapAnim > 0.4 ? '每日三项重点 · 挥墨破框 ↗' : '临时抱佛脚 · 困于方寸', tipX, tipY - 18);
 }
 
-// --- WORLD 06: FULL-SCREEN STORM TO STILL WATER (修心) ---
+// --- WORLD 06: RAGING INK WAVES -> STILL POND WITH KOI FISH (修心) ---
 let waveCalm = false, stormLvl = 1;
+const koiFish = [
+  { a: 0, r: 140, speed: 0.42, red: true },
+  { a: Math.PI, r: 175, speed: -0.34, red: false }
+];
 function toggleWaveCalm() {
   waveCalm = !waveCalm;
-  if (waveCalm) SFX.bowl(); else SFX.thud();
+  if (waveCalm) SFX.bowl(); else SFX.stamp();
   document.getElementById('btnPause3s').textContent = waveCalm
-    ? '↺ 重演情绪风暴' : '⏸ 先暂停 3 秒 · 切换换位视角';
+    ? '↺ 重演狂墨情绪风暴' : '⏸ 先暂停 3 秒 · 化涛为静水游鱼';
 }
 
 function drawWorld6(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
-  stormLvl += ((waveCalm ? 0.06 : 1) - stormLvl) * 0.04;
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
+  stormLvl += ((waveCalm ? 0.05 : 1) - stormLvl) * 0.04;
 
-  // Full-bleed horizon ripples / lightning waves
-  for (let l = 0; l < 6; l++) {
+  // Raging cursive-ink storm waves damping into gentle pond ripples
+  for (let l = 0; l < 7; l++) {
     ctx.beginPath();
     for (let x = 0; x <= W; x += 6) {
       const u = x / W;
       const env = Math.sin(u * Math.PI);
-      const chaos = (Math.sin(u * 42 + t * (9 + l * 1.8)) * 44 + Math.cos(u * 23 - t * 11) * 26) * stormLvl;
-      const serene = Math.sin(u * 5 + t * 1.4 + l * 0.7) * (12 + l * 4);
-      const y = H * 0.5 + (chaos + serene) * env + (l - 2.5) * (16 - stormLvl * 6);
+      const chaos = (Math.sin(u * 44 + t * (9.5 + l * 1.8)) * 48 + Math.cos(u * 23 - t * 11) * 28) * stormLvl;
+      const serene = Math.sin(u * 5 + t * 1.3 + l * 0.7) * (10 + l * 3.5);
+      const y = H * 0.5 + (chaos + serene) * env + (l - 3) * (15 - stormLvl * 5);
       x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.strokeStyle = waveCalm
-      ? `rgba(42, 104, 88, ${0.55 - l * 0.07})`
-      : `rgba(200, 68, 43, ${0.62 - l * 0.08})`;
-    ctx.lineWidth = l === 0 ? 2.6 : 1.2;
+      ? `rgba(40, 94, 80, ${0.42 - l * 0.05})`
+      : `rgba(${l % 2 ? '184, 53, 34' : '23, 22, 20'}, ${0.65 - l * 0.07})`;
+    ctx.lineWidth = l === 0 ? (2.2 + stormLvl * 2.4) : 1.3;
     ctx.stroke();
+  }
+
+  // When calmed: reveal serene ink koi fish & concentric lotus-pond ripples!
+  if (stormLvl < 0.45) {
+    const calmA = (0.45 - stormLvl) / 0.4;
+    const cx = W * 0.5, cy = H * 0.5;
+    for (let rr = 0; rr < 3; rr++) {
+      const rad = ((t * 48 + rr * 95) % 280) + 40;
+      ctx.strokeStyle = `rgba(40, 94, 80, ${(1 - rad / 320) * 0.25 * calmA})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Two graceful ink-brush koi fish swimming in equilibrium
+    koiFish.forEach(k => {
+      k.a += k.speed * 0.016;
+      const fx = cx + Math.cos(k.a) * k.r * 1.45;
+      const fy = cy + Math.sin(k.a) * k.r * 0.72;
+      const heading = Math.atan2(Math.cos(k.a) * k.r * 0.72 * k.speed, -Math.sin(k.a) * k.r * 1.45 * k.speed);
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(heading); ctx.globalAlpha = calmA * 0.82;
+      ctx.fillStyle = k.red ? '#B83522' : '#23211E';
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Wiggling tail
+      const wag = Math.sin(t * 7 + k.a) * 5;
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-30, -7 + wag); ctx.lineTo(-27, wag * 0.5); ctx.lineTo(-30, 7 + wag); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
   }
 }
 
-// --- WORLD 07: 3D CAMERA PULL-BACK GALAXY (践责 — HOMAGE TO A COUNTRY OF THEM) ---
+// --- WORLD 07: 3D NIGHT-INK LANTERN GALAXY (践责) ---
 let galScaleIdx = 0, galZoom = 1, galTargetZoom = 1;
 const galScales = [1, 1.8, 3.1, 4.8];
-const galStars = Array.from({ length: 380 }, (_, i) => {
-  const tier = i < 10 ? 0 : i < 48 ? 1 : i < 150 ? 2 : 3;
-  const r = tier === 0 ? 55 + Math.random() * 45 : tier === 1 ? 120 + Math.random() * 95 : tier === 2 ? 230 + Math.random() * 170 : 410 + Math.random() * 340;
-  const theta = Math.random() * Math.PI * 2;
-  const phi = (Math.random() - 0.5) * 1.15;
-  return { x: Math.cos(theta) * Math.cos(phi) * r, y: Math.sin(phi) * r * 0.68, z: Math.sin(theta) * Math.cos(phi) * r, tier };
+const galStars = Array.from({ length: 390 }, (_, i) => {
+  const tier = i < 10 ? 0 : i < 48 ? 1 : i < 155 ? 2 : 3;
+  const r = tier === 0 ? 55 + Math.random() * 45 : tier === 1 ? 120 + Math.random() * 95 : tier === 2 ? 235 + Math.random() * 170 : 410 + Math.random() * 340;
+  const theta = Math.random() * Math.PI * 2, phi = (Math.random() - 0.5) * 1.15;
+  return { x: Math.cos(theta) * Math.cos(phi) * r, y: Math.sin(phi) * r * 0.68, z: Math.sin(theta) * Math.cos(phi) * r, tier, phase: Math.random() * 6 };
 });
 
 function setGalaxyScale(idx) {
   galScaleIdx = idx; galTargetZoom = galScales[idx];
-  SFX.pluck(2 + idx * 2, 0.1, 1.1);
+  SFX.pluck(2 + idx * 2, 0.1, 1.2);
   document.querySelectorAll('#w7Scales .scale-pill').forEach((el, k) => el.classList.toggle('on', k === idx));
 }
 
 function drawWorld7(ctx, t) {
-  ctx.fillStyle = '#0B0C0E'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0A0B0D'; ctx.fillRect(0, 0, W, H);
   galZoom += (galTargetZoom - galZoom) * 0.055;
-  const rotY = t * 0.16 + ptr.nx * 0.55;
-  const rotX = ptr.ny * 0.35;
+  const rotY = t * 0.15 + ptr.nx * 0.55, rotX = ptr.ny * 0.35;
   const cy = Math.cos(rotY), sy = Math.sin(rotY), cxr = Math.cos(rotX), sxr = Math.sin(rotX);
-  const focal = 680;
-  const camDist = 220 + galZoom * 175;
+  const focal = 680, camDist = 220 + galZoom * 175;
   const projected = [];
 
-  // Subtle cosmic halo glow expanding with camera scale
-  const halo = ctx.createRadialGradient(W * 0.44, H * 0.5, 10, W * 0.44, H * 0.5, 180 + galZoom * 68);
-  halo.addColorStop(0, 'rgba(214, 152, 78, 0.14)');
-  halo.addColorStop(0.55, 'rgba(200, 68, 43, 0.05)');
-  halo.addColorStop(1, 'rgba(11, 12, 14, 0)');
+  const halo = ctx.createRadialGradient(W * 0.43, H * 0.5, 10, W * 0.43, H * 0.5, 190 + galZoom * 72);
+  halo.addColorStop(0, 'rgba(222, 162, 82, 0.16)');
+  halo.addColorStop(0.55, 'rgba(184, 53, 34, 0.06)');
+  halo.addColorStop(1, 'rgba(10, 11, 13, 0)');
   ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
 
   galStars.forEach(s => {
-    const x1 = s.x * cy - s.z * sy;
-    const z1 = s.x * sy + s.z * cy;
-    const y2 = s.y * cxr - z1 * sxr;
-    const z2 = s.y * sxr + z1 * cxr + camDist;
+    const floatY = s.y - Math.sin(t * 0.7 + s.phase) * 8; // Subtle rising sky-lantern drift
+    const x1 = s.x * cy - s.z * sy, z1 = s.x * sy + s.z * cy;
+    const y2 = floatY * cxr - z1 * sxr, z2 = floatY * sxr + z1 * cxr + camDist;
     if (z2 < 20) return;
     const sc = focal / z2;
-    const sx = W * 0.44 + x1 * sc, sy2 = H * 0.5 + y2 * sc;
+    const sx = W * 0.43 + x1 * sc, sy2 = H * 0.5 + y2 * sc;
     if (sx < -60 || sx > W + 60 || sy2 < -60 || sy2 > H + 60) return;
     projected.push({ sx, sy: sy2, sc, tier: s.tier });
   });
 
-  // Filaments among visible stars
   ctx.lineWidth = 0.85;
   for (let i = 0; i < projected.length; i++) {
-    const a = projected[i];
-    if (a.tier > galScaleIdx) continue;
+    const a = projected[i]; if (a.tier > galScaleIdx) continue;
     for (let j = i + 1; j < Math.min(projected.length, i + 26); j++) {
-      const b = projected[j];
-      if (b.tier > galScaleIdx) continue;
+      const b = projected[j]; if (b.tier > galScaleIdx) continue;
       const d = Math.hypot(a.sx - b.sx, a.sy - b.sy);
-      if (d < 115) {
-        ctx.strokeStyle = `rgba(232, 182, 104, ${(1 - d / 115) * 0.48})`;
+      if (d < 118) {
+        ctx.strokeStyle = `rgba(232, 182, 104, ${(1 - d / 118) * 0.48})`;
         ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
       }
     }
   }
-
   projected.forEach(p => {
     const unlocked = p.tier <= galScaleIdx;
-    const r = Math.max(1.8, (unlocked ? 3.8 : 1.7) * Math.min(2.2, p.sc * 1.45));
-    ctx.fillStyle = unlocked ? (p.tier === galScaleIdx ? '#FAD089' : 'rgba(245,239,228,0.88)') : 'rgba(242,236,225,0.22)';
+    const r = Math.max(1.8, (unlocked ? 3.9 : 1.7) * Math.min(2.2, p.sc * 1.45));
+    ctx.fillStyle = unlocked ? (p.tier === galScaleIdx ? '#FAD089' : 'rgba(245,239,228,0.88)') : 'rgba(242,236,224,0.22)';
     ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
   });
 
-  // Central ember "己"
-  const coreR = Math.max(13, 25 / Math.pow(galZoom, 0.38));
-  ctx.fillStyle = '#C8442B'; ctx.beginPath(); ctx.arc(W * 0.44, H * 0.5, coreR, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#FFF9F0'; ctx.font = `700 ${Math.round(coreR * 0.78)}px "Noto Serif SC", serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('己', W * 0.44, H * 0.5);
+  const coreR = Math.max(15, 28 / Math.pow(galZoom, 0.38));
+  ctx.fillStyle = '#B83522'; ctx.beginPath(); ctx.arc(W * 0.43, H * 0.5, coreR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFF9F0'; ctx.font = `${Math.round(coreR * 1.05)}px "STXingkai", "华文行楷", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('己', W * 0.43, H * 0.5);
 }
 
-// --- WORLD 08: 3D BULLET-TIME RUMOR STORM (慎言) ---
+// --- WORLD 08: INK CLOUD STORM & JADE TAIJI SHOCKWAVE (慎言) ---
 let bulletFrozen = false, freezeP = 0;
 const rumors = [
   '“听说隔壁院出大事了！”', '“快转发！不然删了！”', '“先骂了再说！”', '“肯定是他干的”',
@@ -1580,70 +1747,85 @@ const rumors = [
 
 function toggleBulletTime() {
   bulletFrozen = !bulletFrozen;
-  if (bulletFrozen) SFX.bowl(); else SFX.thud();
+  if (bulletFrozen) SFX.bowl(); else SFX.stamp();
   document.getElementById('btnFreezeStorm').textContent = bulletFrozen
-    ? '↺ 恢复信息洪流' : '❄ 冻结时间 · 开启理性核实';
+    ? '↺ 恢复墨云流言洪流' : '❄ 冻结风暴 · 释放青玉太极滤镜';
   document.getElementById('w8Sub').textContent = bulletFrozen
-    ? '时间已冻结：未核实传言正在瓦解，只留下独立思考与理性表达。'
-    : '热点传言与情绪弹幕呼啸而来——在点击转发之前，能否让时间停住一秒？';
+    ? '时间定格：青玉太极震散未核实传言，唯余清醒与理性。'
+    : '网络空间不是修身克己的例外。热点传言翻涌而来——转发之前，先让时间定格一秒。';
   document.getElementById('w8Pillars').classList.toggle('dimmed', !bulletFrozen);
 }
 
 function drawWorld8(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
-  freezeP += ((bulletFrozen ? 1 : 0) - freezeP) * 0.06;
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
+  freezeP += ((bulletFrozen ? 1 : 0) - freezeP) * 0.055;
 
-  // Shockwave ring when frozen
-  if (freezeP > 0.05) {
-    ctx.strokeStyle = `rgba(42, 104, 88, ${0.28 * freezeP})`; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, freezeP * Math.max(W, H) * 0.42, 0, Math.PI * 2); ctx.stroke();
+  // Rolling dark ink clouds behind storm (disperse when frozen!)
+  if (freezeP < 0.9) {
+    const cloudA = (1 - freezeP) * 0.09;
+    for (let c = 0; c < 4; c++) {
+      const cx = W * (0.2 + c * 0.22) + Math.sin(t * 0.6 + c) * 60;
+      const cy = H * (0.4 + (c % 2) * 0.14);
+      const cg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 220);
+      cg.addColorStop(0, `rgba(23, 22, 20, ${cloudA})`); cg.addColorStop(1, 'rgba(244, 239, 228, 0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, 220, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
-  rumors.forEach((rm, idx) => {
+  // Expanding Jade Taiji shockwave ring when frozen
+  if (freezeP > 0.04) {
+    const rad = freezeP * Math.min(W, H) * 0.42;
+    ctx.strokeStyle = `rgba(40, 94, 80, ${0.38 * freezeP})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(40, 94, 80, ${0.18 * freezeP})`; ctx.lineWidth = 1;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, rad * 1.18, t * 0.4, t * 0.4 + Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  rumors.forEach(rm => {
     if (!bulletFrozen) {
       rm.z -= rm.speed;
       if (rm.z < 60) { rm.z = 1050; rm.x = (Math.random() - 0.5) * 900; rm.y = (Math.random() - 0.5) * 420; }
     }
     const sc = 420 / rm.z;
-    const px = W * 0.5 + (rm.x + ptr.nx * (bulletFrozen ? 180 : 30)) * sc;
-    const py = H * 0.48 + (rm.y + ptr.ny * (bulletFrozen ? 90 : 20)) * sc;
-    if (px < 110 || px > W - 110) return;
-    const distEye = Math.hypot(px - W * 0.5, py - H * 0.46);
-    const eyeMask = bulletFrozen ? Math.min(1, Math.max(0, (distEye - 190) / 140)) : 1;
-    const alpha = Math.max(0, Math.min(1, (1 - rm.z / 1100) * 1.1)) * (1 - freezeP * 0.74) * eyeMask;
+    const px = W * 0.5 + (rm.x + ptr.nx * (bulletFrozen ? 160 : 30)) * sc;
+    const py = H * 0.48 + (rm.y + ptr.ny * (bulletFrozen ? 80 : 20)) * sc;
+    if (px < 120 || px > W - 120) return;
+    const distEye = Math.hypot(px - W * 0.5, py - H * 0.48);
+    const eyeMask = bulletFrozen ? Math.min(1, Math.max(0, (distEye - 210) / 140)) : 1;
+    const alpha = Math.max(0, Math.min(1, (1 - rm.z / 1100) * 1.1)) * (1 - freezeP * 0.72) * eyeMask;
     if (alpha < 0.03) return;
     ctx.save();
-    ctx.font = `600 ${Math.max(12, Math.round(16 * sc))}px "Noto Sans SC", sans-serif`;
-    ctx.fillStyle = bulletFrozen ? `rgba(110,106,98,${alpha})` : `rgba(200, 68, 43, ${alpha * 0.85})`;
-    ctx.textAlign = 'center';
-    ctx.fillText(rm.txt, px, py);
+    ctx.font = `${Math.max(14, Math.round(19 * sc))}px "STKaiti", "华文楷体", serif`;
+    ctx.fillStyle = bulletFrozen ? `rgba(110,104,96,${alpha})` : `rgba(184, 53, 34, ${alpha * 0.88})`;
+    ctx.textAlign = 'center'; ctx.fillText(rm.txt, px, py);
     if (bulletFrozen && alpha > 0.08) {
-      // Strikethrough verification bar
       const tw = ctx.measureText(rm.txt).width;
-      ctx.strokeStyle = `rgba(42, 104, 88, ${alpha * 1.4})`; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(40, 94, 80, ${alpha * 1.4})`; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(px - tw * 0.5, py - 4); ctx.lineTo(px + tw * 0.5, py - 4); ctx.stroke();
     }
     ctx.restore();
   });
 
   if (freezeP > 0.35) {
-    ctx.fillStyle = `rgba(42, 104, 88, ${freezeP * 0.92})`;
-    ctx.font = '700 36px "Noto Serif SC", serif'; ctx.textAlign = 'center';
-    ctx.fillText('先核实 · 再判断 · 理性发声', W * 0.5, H * 0.46);
+    ctx.fillStyle = `rgba(40, 94, 80, ${freezeP * 0.94})`;
+    ctx.font = '46px "STXingkai", "华文行楷", serif'; ctx.textAlign = 'center';
+    ctx.fillText('先核实 · 再判断 · 理性发声', W * 0.5, H * 0.48);
   }
 }
 
-// --- WORLD 09: 3D PERSPECTIVE STEP CORRIDOR (知行合一 — THIRTY STEPS HOMAGE) ---
+// --- WORLD 09: 3D CHINESE ACADEMY ARCHWAY CORRIDOR (知行合一) ---
 let corrStep = 0, corrZ = 0, corrTargetZ = 0;
 const corrData = [
-  { tag: 'STEP 01 · DAILY REFLECTION', title: '每日一省', desc: '晚上花 10 分钟回顾：今天哪件事没做好？定好明天三项重点，第二天照单执行。' },
-  { tag: 'STEP 02 · WEEKLY UPGRADE', title: '每周一改', desc: '只盯一个具体问题，如拖延、熬夜或刷手机；定一条可执行的改进办法，周末复盘是否做到。' },
-  { tag: 'STEP 03 · MONTHLY PRACTICE', title: '每月一行', desc: '参加一次志愿服务或集体实践；月底对照目标，调整下一阶段计划。' },
-  { tag: 'STEP 04 · LIFELONG COMPOUNDING', title: '持恒践行 · 四维立身', desc: '修德（坚守诚信）· 自律（克服惰性）· 慎言（理性表达）· 担当（服务集体）——每天反省 → 每周改进 → 每月实践 → 长期坚持。' }
+  { tag: '第壹步 · 每日自省', title: '每日一省', desc: '晚上花 10 分钟回顾：今天哪件事没做好？定好明天三项重点，第二天照单执行。' },
+  { tag: '第贰步 · 每周精进', title: '每周一改', desc: '只盯一个具体问题，如拖延、熬夜或刷手机；定一条可执行的改进办法，周末复盘是否做到。' },
+  { tag: '第叁步 · 每月力行', title: '每月一行', desc: '参加一次志愿服务或集体实践；月底对照目标，调整下一阶段计划。' },
+  { tag: '第肆步 · 持恒践行', title: '持恒践行 · 四维立身', desc: '修德（坚守诚信）· 自律（克服惰性）· 慎言（理性表达）· 担当（服务集体）——每天反省 → 每周改进 → 每月实践 → 长期坚持。' }
 ];
 function setCorridorStep(i) {
-  corrStep = i; corrTargetZ = i * 160;
-  SFX.pluck(2 + i * 2, 0.1, 0.9);
+  corrStep = i; corrTargetZ = i * 165;
+  SFX.pluck(2 + i * 2, 0.1, 0.95); SFX.stamp();
   const d = corrData[i];
   document.getElementById('w9Tag').textContent = d.tag;
   document.getElementById('w9Title').textContent = d.title;
@@ -1653,43 +1835,177 @@ function setCorridorStep(i) {
 function stepCorridor() { setCorridorStep((corrStep + 1) % 4); }
 
 function drawWorld9(ctx, t) {
-  ctx.fillStyle = '#F4EFE6'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#F4EFE4'; ctx.fillRect(0, 0, W, H);
   corrZ += (corrTargetZ - corrZ) * 0.07;
-  const vx = W * 0.56 + ptr.nx * 30, vy = H * 0.42 + ptr.ny * 18;
+  const vx = W * 0.56 + ptr.nx * 30, vy = H * 0.43 + ptr.ny * 18;
 
-  // 22 ascending 3D architectural arches receding into horizon (soft fade near camera so edges never cut text)
-  for (let i = 22; i >= 1; i--) {
-    let z = ((i * 52 - corrZ) % 1144 + 1144) % 1144 + 90;
+  // 20 3D Chinese academy eaves archways (中式书院飞檐牌坊) receding into ink mist!
+  for (let i = 20; i >= 1; i--) {
+    let z = ((i * 58 - corrZ) % 1160 + 1160) % 1160 + 100;
     const sc = 340 / z;
-    const aw = 280 * sc, ah = 200 * sc;
-    const nearFade = Math.min(1, Math.max(0, (z - 150) / 140));
-    const farFade = Math.max(0.04, Math.min(0.62, 1 - z / 1180));
+    const aw = 290 * sc, ah = 200 * sc;
+    const nearFade = Math.min(1, Math.max(0, (z - 160) / 140));
+    const farFade = Math.max(0.05, Math.min(0.68, 1 - z / 1200));
     const alpha = farFade * nearFade;
     if (alpha < 0.02) continue;
-    const isHighlight = i % 5 === 0;
-    ctx.strokeStyle = isHighlight ? `rgba(200, 68, 43, ${alpha})` : `rgba(22, 21, 19, ${alpha * 0.45})`;
-    ctx.lineWidth = isHighlight ? 2.1 : 1.1;
-    ctx.strokeRect(vx - aw * 0.5, vy - ah * 0.5, aw, ah);
+    const hi = i % 5 === 0;
+    const lx = vx - aw * 0.5, rx = vx + aw * 0.5, ty = vy - ah * 0.5, by = vy + ah * 0.5;
+    const eave = aw * 0.14;
+
+    ctx.strokeStyle = hi ? `rgba(184, 53, 34, ${alpha})` : `rgba(23, 22, 20, ${alpha * 0.48})`;
+    ctx.lineWidth = hi ? 2.4 : 1.2;
+    ctx.beginPath();
+    // Left & right pillars
+    ctx.moveTo(lx, by); ctx.lineTo(lx, ty + ah * 0.12);
+    ctx.moveTo(rx, by); ctx.lineTo(rx, ty + ah * 0.12);
+    // Upturned curved Chinese飞檐 roof beam
+    ctx.moveTo(lx - eave, ty + ah * 0.06);
+    ctx.quadraticCurveTo(vx, ty - ah * 0.08, rx + eave, ty + ah * 0.06);
+    // Lower lintel beam
+    ctx.moveTo(lx, ty + ah * 0.16); ctx.lineTo(rx, ty + ah * 0.16);
+    ctx.stroke();
   }
-  // Vanishing horizon beacon
-  const bg = ctx.createRadialGradient(vx, vy, 2, vx, vy, 90);
-  bg.addColorStop(0, 'rgba(200, 68, 43, 0.34)'); bg.addColorStop(1, 'rgba(244, 239, 230, 0)');
-  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(vx, vy, 90, 0, Math.PI * 2); ctx.fill();
+  const bg = ctx.createRadialGradient(vx, vy, 2, vx, vy, 100);
+  bg.addColorStop(0, 'rgba(184, 53, 34, 0.34)'); bg.addColorStop(1, 'rgba(244, 239, 228, 0)');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(vx, vy, 100, 0, Math.PI * 2); ctx.fill();
 }
 
-// --- WORLD 10: QUIET RETURN + SCULPTURAL INK 「修」 ---
+// --- WORLD 10: QUIET RETURN + COLOSSAL CALLIGRAPHY 「修」 + DRIFTING MAPLE ---
 function drawWorld10(ctx, t) {
   renderInkHorizon(ctx, W, H, t, ptr.nx * 0.6, ptr.ny * 0.5, true);
-  // Translucent colossal "修" breathing gently behind the horizon
-  ctx.fillStyle = 'rgba(22, 21, 19, 0.055)';
-  ctx.font = `700 ${Math.min(W * 0.34, 380)}px "Noto Serif SC", serif`;
+  ctx.fillStyle = 'rgba(23, 22, 20, 0.07)';
+  ctx.font = `${Math.min(W * 0.38, 440)}px "STXingkai", "华文行楷", serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('修', W * 0.5, H * 0.46 + Math.sin(t * 0.8) * 6);
+  ctx.fillText('修', W * 0.5, H * 0.46 + Math.sin(t * 0.85) * 6);
 }
 
 /* ============================================================================
-   6. NAVIGATION, HUD & ANIMATION LOOP
+   6. ORGANIC INK-WASH TRANSITION & GLOBAL FX RENDERER (BRUSH TRAIL / RIPPLES)
    ============================================================================ */
+function triggerInkWashTransition(isDarkTarget) {
+  washTrans = {
+    t0: performance.now(), dur: 540,
+    dark: isDarkTarget,
+    blobs: Array.from({ length: 11 }, (_, i) => ({
+      x: W * (0.15 + Math.random() * 0.7), y: H * (0.15 + Math.random() * 0.7),
+      maxR: Math.max(W, H) * (0.28 + Math.random() * 0.25), delay: i * 14
+    }))
+  };
+  SFX.brushSwish();
+}
+
+function renderFX(now) {
+  FCTX.save(); FCTX.scale(DPR, DPR); FCTX.clearRect(0, 0, W, H);
+  const isDark = document.body.classList.contains('dark-world');
+
+  // 1. Global Calligraphic Pointer Brush Trail (飞白墨迹)
+  for (let i = brushTrail.length - 1; i >= 0; i--) {
+    brushTrail[i].life -= 0.035;
+    if (brushTrail[i].life <= 0) brushTrail.splice(i, 1);
+  }
+  for (let i = 1; i < brushTrail.length; i++) {
+    const a = brushTrail[i - 1], b = brushTrail[i];
+    FCTX.strokeStyle = isDark
+      ? `rgba(238, 178, 112, ${b.life * 0.28})`
+      : `rgba(23, 22, 20, ${b.life * 0.18})`;
+    FCTX.lineWidth = b.w * b.life;
+    FCTX.lineCap = 'round';
+    FCTX.beginPath(); FCTX.moveTo(a.x, a.y); FCTX.lineTo(b.x, b.y); FCTX.stroke();
+  }
+
+  // 2. Click Ink-Bloom Ripples on Xuan Paper
+  for (let i = inkRipples.length - 1; i >= 0; i--) {
+    const rp = inkRipples[i];
+    rp.r += (rp.maxR - rp.r) * 0.08; rp.life -= 0.022;
+    if (rp.life <= 0) { inkRipples.splice(i, 1); continue; }
+    FCTX.strokeStyle = isDark
+      ? `rgba(240, 174, 108, ${rp.life * 0.42})`
+      : `rgba(23, 22, 20, ${rp.life * 0.26})`;
+    FCTX.lineWidth = 1.6 * rp.life;
+    FCTX.beginPath();
+    for (let k = 0; k <= rp.lobes.length; k++) {
+      const ang = (k / rp.lobes.length) * Math.PI * 2;
+      const rad = rp.r * rp.lobes[k % rp.lobes.length];
+      const px = rp.x + Math.cos(ang) * rad, py = rp.y + Math.sin(ang) * rad;
+      k === 0 ? FCTX.moveTo(px, py) : FCTX.lineTo(px, py);
+    }
+    FCTX.closePath(); FCTX.stroke();
+  }
+
+  // 3. Organic Ink-Wash Transition (泼墨扩散转场)
+  if (washTrans) {
+    const el = now - washTrans.t0;
+    const p = Math.min(1, el / washTrans.dur);
+    const alpha = Math.sin(p * Math.PI) * 0.72;
+    washTrans.blobs.forEach(b => {
+      const bp = Math.max(0, Math.min(1, (el - b.delay) / (washTrans.dur * 0.75)));
+      const rad = b.maxR * Math.pow(bp, 0.7);
+      const rg = FCTX.createRadialGradient(b.x, b.y, 4, b.x, b.y, Math.max(8, rad));
+      rg.addColorStop(0, `rgba(18, 17, 15, ${alpha})`);
+      rg.addColorStop(0.65, `rgba(28, 26, 23, ${alpha * 0.65})`);
+      rg.addColorStop(1, 'rgba(18, 17, 15, 0)');
+      FCTX.fillStyle = rg; FCTX.beginPath(); FCTX.arc(b.x, b.y, rad, 0, Math.PI * 2); FCTX.fill();
+    });
+    if (p >= 1) washTrans = null;
+  }
+
+  // 4. World 0 -> 1 Physical Paper Tear + Ink & Petal Burst
+  if (tearState) {
+    const p = Math.min(1, (now - tearState.t0) / tearState.dur);
+    const spRaw = Math.max(0, (p - 0.14) / 0.86);
+    const sp = 1 - Math.pow(1 - spRaw, 3.2);
+    const { snap, pts, burst } = tearState;
+
+    // Left peeled paper half
+    FCTX.save(); FCTX.translate(-sp * W * 0.66, sp * 32); FCTX.rotate(-sp * 0.2);
+    FCTX.shadowColor = `rgba(0,0,0,${0.32 * (1 - sp * 0.6)})`; FCTX.shadowBlur = 32; FCTX.shadowOffsetX = 14;
+    FCTX.beginPath(); FCTX.moveTo(0, 0); FCTX.lineTo(pts[0][0], 0);
+    pts.forEach(([x, y]) => FCTX.lineTo(x, y)); FCTX.lineTo(0, H); FCTX.closePath(); FCTX.clip();
+    FCTX.drawImage(snap, 0, 0, W, H);
+    FCTX.strokeStyle = '#FFFDF8'; FCTX.lineWidth = 4;
+    FCTX.beginPath(); pts.forEach(([x, y], i) => i ? FCTX.lineTo(x, y) : FCTX.moveTo(x, y)); FCTX.stroke();
+    FCTX.restore();
+
+    // Right peeled paper half
+    FCTX.save(); FCTX.translate(sp * W * 0.66, sp * 38); FCTX.rotate(sp * 0.22);
+    FCTX.shadowColor = `rgba(0,0,0,${0.32 * (1 - sp * 0.6)})`; FCTX.shadowBlur = 32; FCTX.shadowOffsetX = -14;
+    FCTX.beginPath(); FCTX.moveTo(W, 0); FCTX.lineTo(pts[0][0], 0);
+    pts.forEach(([x, y]) => FCTX.lineTo(x, y)); FCTX.lineTo(W, H); FCTX.closePath(); FCTX.clip();
+    FCTX.drawImage(snap, 0, 0, W, H);
+    FCTX.strokeStyle = '#FFFDF8'; FCTX.lineWidth = 4;
+    FCTX.beginPath(); pts.forEach(([x, y], i) => i ? FCTX.lineTo(x, y) : FCTX.moveTo(x, y)); FCTX.stroke();
+    FCTX.restore();
+
+    // Seam ink crack
+    if (p < 0.26) {
+      const k = Math.floor((p / 0.26) * (pts.length - 1));
+      FCTX.strokeStyle = '#B83522'; FCTX.lineWidth = 3.5;
+      FCTX.beginPath(); FCTX.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i <= k; i++) FCTX.lineTo(pts[i][0], pts[i][1]); FCTX.stroke();
+    }
+    // Erupting ink splatters & crimson petals
+    if (spRaw > 0.03) {
+      burst.forEach(b => {
+        b.x += b.vx; b.y += b.vy; b.vx *= 0.96; b.vy += 0.12;
+        const a = Math.max(0, 1 - spRaw * 1.12);
+        FCTX.fillStyle = b.isRed ? `rgba(184, 53, 34, ${a})` : `rgba(23, 22, 20, ${a * 0.85})`;
+        FCTX.beginPath(); FCTX.arc(b.x, b.y, b.r, 0, Math.PI * 2); FCTX.fill();
+      });
+    }
+    if (p >= 1) {
+      tearState.f1.style.transition = 'none'; tearState.f1.style.transform = '';
+      tearState.f2.style.transition = 'none'; tearState.f2.style.transform = '';
+      tearState.trig.style.opacity = '1';
+      tearState = null; breaking = false;
+    }
+  }
+  FCTX.restore();
+}
+
+/* ============================================================================
+   7. NAVIGATION, CINNABAR SEAL SLAM & MAIN LOOP
+   ============================================================================ */
+const cnNums = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾'];
 function buildHUD() {
   const rail = document.getElementById('edgeRail');
   const grid = document.getElementById('atlasGrid');
@@ -1698,35 +2014,47 @@ function buildHUD() {
     const sec = document.getElementById('world-' + i);
     const seg = document.createElement('div');
     seg.className = 'edge-seg'; seg.title = sec.dataset.title;
-    seg.onclick = () => goWorld(i);
-    rail.appendChild(seg);
+    seg.onclick = () => goWorld(i); rail.appendChild(seg);
 
     const cell = document.createElement('div');
     cell.className = 'atlas-cell'; cell.dataset.i = i;
-    cell.innerHTML = `<small>WORLD ${String(i).padStart(2, '0')}</small><div>${sec.dataset.title}</div>`;
+    cell.innerHTML = `<small>第${cnNums[i]}幕 · 印「${sec.dataset.seal}」</small><div>${sec.dataset.title}</div>`;
     cell.onclick = () => { toggleAtlas(false); document.body.classList.add('awakened'); goWorld(i); };
     grid.appendChild(cell);
   }
 }
 
+function slamWorldSeal(text) {
+  const el = document.getElementById('worldSeal');
+  el.textContent = text || '修远';
+  el.classList.remove('slam');
+  void el.offsetWidth;
+  el.classList.add('slam');
+}
+
 function goWorld(target, opts = {}) {
   if (target < 0 || target > TOTAL || target === cur) return;
-  document.querySelectorAll('.world').forEach(w => w.classList.remove('active'));
   const next = document.getElementById('world-' + target);
-  next.classList.add('active');
-  cur = target;
-
   const isDark = next.dataset.dark === '1';
-  document.body.classList.toggle('dark-world', isDark);
-  if (target > 0) document.body.classList.add('awakened');
 
-  if (!opts.silent && target > 0) {
-    if (isDark) SFX.bowl();
-    else SFX.pluck(target % 8, 0.09, 0.85);
+  if (!opts.noWash && target > 0 && cur > 0) {
+    triggerInkWashTransition(isDark);
   }
 
-  document.getElementById('hudTitle').textContent =
-    `${String(Math.max(1, target)).padStart(2, '0')} / ${TOTAL} · ${next.dataset.title}`;
+  document.querySelectorAll('.world').forEach(w => w.classList.remove('active'));
+  next.classList.add('active');
+  cur = target;
+  document.body.classList.toggle('dark-world', isDark);
+  if (target > 0) {
+    document.body.classList.add('awakened');
+    slamWorldSeal(next.dataset.seal);
+  }
+  if (!opts.silent && target > 0) {
+    if (isDark) SFX.bowl(); else SFX.pluck(target % 9, 0.095, 1.0);
+    setTimeout(() => SFX.stamp(), 160);
+  }
+
+  document.getElementById('hudTitle').textContent = `第${cnNums[Math.max(1, target)]}幕 · ${next.dataset.title}`;
   document.querySelectorAll('.edge-seg').forEach((s, idx) => {
     s.classList.toggle('now', idx + 1 === target);
     s.classList.toggle('done', idx + 1 < target);
@@ -1734,33 +2062,16 @@ function goWorld(target, opts = {}) {
   document.querySelectorAll('.atlas-cell').forEach(c => c.classList.toggle('now', Number(c.dataset.i) === target));
 }
 
-function nextWorld() {
-  if (cur === 0) { runBreakout(); return; }
-  if (cur < TOTAL) goWorld(cur + 1);
-}
-function prevWorld() {
-  if (cur > 1) goWorld(cur - 1);
-  else if (cur === 1) replayIntro();
-}
-function toggleSound() {
-  const on = SFX.toggle();
-  document.getElementById('btnSound').textContent = on ? '🔊 声效' : '🔇 静音';
-}
-function toggleAtlas(force) {
-  const m = document.getElementById('atlasModal');
-  m.classList.toggle('open', typeof force === 'boolean' ? force : !m.classList.contains('open'));
-}
-function toggleFull() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-  else document.exitFullscreen?.();
-}
+function nextWorld() { if (cur === 0) { runBreakout(); return; } if (cur < TOTAL) goWorld(cur + 1); }
+function prevWorld() { if (cur > 1) goWorld(cur - 1); else if (cur === 1) replayIntro(); }
+function toggleSound() { const on = SFX.toggle(); document.getElementById('btnSound').textContent = on ? '🔊 古琴声效' : '🔇 静音'; }
+function toggleAtlas(f) { const m = document.getElementById('atlasModal'); m.classList.toggle('open', typeof f === 'boolean' ? f : !m.classList.contains('open')); }
+function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
-    e.preventDefault(); nextWorld();
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
-    e.preventDefault(); prevWorld();
-  } else if (e.key === 'o' || e.key === 'O') toggleAtlas();
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextWorld(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); prevWorld(); }
+  else if (e.key === 'o' || e.key === 'O') toggleAtlas();
   else if (e.key === 'Escape') toggleAtlas(false);
   else if (e.key === 'f' || e.key === 'F') toggleFull();
   else if (e.key === 'm' || e.key === 'M') toggleSound();
@@ -1772,19 +2083,15 @@ window.addEventListener('wheel', e => {
   if (document.getElementById('atlasModal').classList.contains('open')) return;
   const now = performance.now();
   if (now - wheelCD < 700 || Math.abs(e.deltaY) < 35) return;
-  wheelCD = now;
-  e.deltaY > 0 ? nextWorld() : prevWorld();
+  wheelCD = now; e.deltaY > 0 ? nextWorld() : prevWorld();
 }, { passive: true });
 
 function loop(now) {
   const t = now * 0.001;
-  ptr.x += (ptr.tx - ptr.x) * 0.1;
-  ptr.y += (ptr.ty - ptr.y) * 0.1;
-  ptr.nx = (ptr.x / W - 0.5) * 2;
-  ptr.ny = (ptr.y / H - 0.5) * 2;
+  ptr.x += (ptr.tx - ptr.x) * 0.1; ptr.y += (ptr.ty - ptr.y) * 0.1;
+  ptr.nx = (ptr.x / W - 0.5) * 2; ptr.ny = (ptr.y / H - 0.5) * 2;
 
-  WCTX.save();
-  WCTX.scale(DPR, DPR);
+  WCTX.save(); WCTX.scale(DPR, DPR);
   if (cur === 1) renderInkHorizon(WCTX, W, H, t, ptr.nx, ptr.ny, true);
   else if (cur === 2) drawWorld2(WCTX, t);
   else if (cur === 3) drawWorld3(WCTX, t);
@@ -1797,6 +2104,7 @@ function loop(now) {
   else if (cur === 10) drawWorld10(WCTX, t);
   WCTX.restore();
 
+  renderFX(now);
   requestAnimationFrame(loop);
 }
 
